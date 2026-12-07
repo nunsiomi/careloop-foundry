@@ -1,12 +1,15 @@
 // The only module that talks to the network. Pages and components import CareLoopAPI and never call fetch.
 // Routes follow the proposed contract in docs/api_shapes.md (project documentation v2, section 11). Confirm shapes with Olamide.
 // USE_MOCKS is on by default; add ?mock=0 to a page URL to call the FastAPI backend instead.
-// A build made with VITE_USE_MOCKS=0 (the Railway image) uses the backend by default; ?mock=1 brings the mocks back.
+// A build made with VITE_USE_MOCKS=0 (the Docker image) uses the backend by default; ?mock=1 brings the mocks back.
 import { mock } from './mock-server.js';
 import { authMock } from './mock-auth.js';
 
 const MOCK_PARAM = new URLSearchParams(window.location.search).get('mock');
 export const USE_MOCKS = MOCK_PARAM === null ? import.meta.env.VITE_USE_MOCKS !== '0' : MOCK_PARAM !== '0';
+// Live Tomi in the browser (LiveKit, shared/live-voice.js) is switched off for the Foundry build.
+// Build or run with VITE_LIVE_VOICE=1 to bring it back; otherwise the scripted voice session is used.
+export const LIVE_VOICE = import.meta.env.VITE_LIVE_VOICE === '1';
 const BASE_URL = '/api';
 
 async function request(path, { method = 'GET', body } = {}) {
@@ -141,10 +144,10 @@ const SCRIPTED_VOICE = new URLSearchParams(window.location.search).get('voice') 
 const mockApi = {
   ...mock,
   ...authMock,
-  // Live Tomi in the browser wherever the voice token route is set up (frontend/api/voice/sessions.js);
-  // otherwise the scripted voice demo from the mock.
+  // Live Tomi in the browser when LIVE_VOICE is on and the voice token route is set up
+  // (frontend/api/voice/sessions.js); otherwise the scripted voice demo from the mock.
   async createVoiceSession(body) {
-    if (!SCRIPTED_VOICE) {
+    if (LIVE_VOICE && !SCRIPTED_VOICE) {
       try {
         const live = await http.createVoiceSession(body);
         if (live?.session?.mode === 'livekit') return live;

@@ -1,22 +1,16 @@
-"""Email provider adapter (SMTP: a Gmail app password or Brevo; or the Gmail API over HTTPS; mockable).
+"""Email provider adapter (SMTP: a Gmail app password or Brevo; mockable).
 
-Email is CareLoop's live channel for reminders and patient sign-in codes until there is an SMS provider
-(decided by Nunsi, 3 Nov 2026). EMAIL_PROVIDER=console prints messages instead of sending them, for local runs.
-Railway's Hobby plan blocks outbound SMTP ports, so a deploy there sends through the Gmail API over HTTPS
-(EMAIL_PROVIDER=gmail, with GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN; see backend/gmail_token.py).
+Email is CareLoop's only channel for reminders and sign-in codes. EMAIL_PROVIDER=console prints messages
+instead of sending them, for local runs and the Foundry build.
 """
 
 import asyncio
 import logging
 import os
-import base64
 import smtplib
 import ssl
-import time
 from email.message import EmailMessage
 from email.utils import make_msgid, parseaddr
-
-import httpx
 
 from app.adapters import SendResult
 
@@ -28,13 +22,10 @@ SAMPLE_DOMAINS = {"kestrelmail.ng", "kestrelgeneral.ng"}
 
 
 def email_provider() -> str:
-    """'gmail' with a Gmail API refresh token, else 'smtp' when SMTP is configured, otherwise 'console'.
-    EMAIL_PROVIDER overrides."""
+    """'smtp' when SMTP is configured, otherwise 'console'. EMAIL_PROVIDER overrides."""
     chosen = (os.getenv("EMAIL_PROVIDER") or "").strip().lower()
     if chosen:
         return chosen
-    if os.getenv("GMAIL_REFRESH_TOKEN"):
-        return "gmail"
     return "smtp" if os.getenv("SMTP_HOST") else "console"
 
 
@@ -77,42 +68,6 @@ def _send_smtp(message: EmailMessage) -> None:
         server.send_message(message)
 
 
-_gmail_token = {"value": "", "expires": 0.0}
-
-
-async def _gmail_access_token(http: httpx.AsyncClient) -> str:
-    """Swap the long-lived refresh token for an access token (kept until a minute before it expires)."""
-    if _gmail_token["expires"] > time.time():
-        return _gmail_token["value"]
-    response = await http.post("https://oauth2.googleapis.com/token", data={
-        "client_id": os.getenv("GMAIL_CLIENT_ID") or "", "client_secret": os.getenv("GMAIL_CLIENT_SECRET") or "",
-        "refresh_token": os.getenv("GMAIL_REFRESH_TOKEN") or "", "grant_type": "refresh_token"})
-    if response.status_code >= 400:
-        raise PermissionError(f"Google refused the refresh token ({response.status_code}): {response.text[:300]}")
-    body = response.json()
-    _gmail_token.update(value=body["access_token"], expires=time.time() + int(body.get("expires_in", 3600)) - 60)
-    return _gmail_token["value"]
-
-
-async def _send_gmail(message: EmailMessage) -> SendResult:
-    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
-    try:
-        async with httpx.AsyncClient(timeout=15) as http:
-            access = await _gmail_access_token(http)
-            response = await http.post("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
-                                       json={"raw": raw}, headers={"Authorization": f"Bearer {access}"})
-    except PermissionError as error:
-        return SendResult(ok=False, error=str(error))
-    except httpx.HTTPError as error:  # timeout or dropped connection
-        return SendResult(ok=False, error=f"Email not sent: {error!r}", retryable=True)
-    if response.status_code >= 400:
-        if response.status_code == 401:
-            _gmail_token["expires"] = 0.0
-        return SendResult(ok=False, error=f"Gmail answered {response.status_code}: {response.text[:300]}",
-                          retryable=response.status_code == 429 or response.status_code >= 500)
-    return SendResult(ok=True, provider_id=response.json().get("id"))
-
-
 async def send_email(to: str, subject: str, text: str) -> SendResult:
     """Send one plain-text email. Never raises: failures come back as SendResult(ok=False)."""
     message = _message(to, subject, text)
@@ -123,9 +78,7 @@ async def send_email(to: str, subject: str, text: str) -> SendResult:
     if provider == "console":
         log.info("Email (not sent, EMAIL_PROVIDER=console) to %s: %s\n%s", to, subject, text)
         return SendResult(ok=True, provider_id=message["Message-ID"])
-    if provider == "gmail":
-        result = await _send_gmail(message)
-    elif provider == "smtp":
+    if provider == "smtp":
         result = await _smtp_result(message)
     else:
         result = SendResult(ok=False, error=f"Unknown EMAIL_PROVIDER {provider!r}")
@@ -141,6 +94,6 @@ async def _smtp_result(message: EmailMessage) -> SendResult:
         return SendResult(ok=False, error=f"Address refused: {error}")
     except smtplib.SMTPAuthenticationError:
         return SendResult(ok=False, error="The email account rejected the SMTP user or password")
-    except (smtplib.SMTPException, OSError) as error:  # dropped connection, timeout, server busy; Railway Hobby blocks SMTP
+    except (smtplib.SMTPException, OSError) as error:  # dropped connection, timeout, server busy
         return SendResult(ok=False, error=f"Email not sent: {error!r}", retryable=True)
     return SendResult(ok=True, provider_id=message["Message-ID"])

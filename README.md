@@ -1,7 +1,7 @@
 # CareLoop AI
 
 Follow-up care after a patient leaves a hospital, pharmacy, care home or other care facility. Patients and their
-families get help from **Tomi**, an assistant that talks with them by chat, voice and phone call. The first languages
+families get help from **Tomi**, an assistant that talks with them by chat and voice. The first languages
 are Hausa, Yoruba, Igbo and plain English. Care teams get a dashboard that shows who needs them now. A rules-gated multi-agent system drafts the care plans, and a clinician approves every one before it
 reaches a patient. Synthetic data only.
 
@@ -11,12 +11,14 @@ Team: Dorcas, Nunsi, Olamide, Mary.
 
 - **Frontend: built.** It runs on sample data in the browser: the landing page, the patient app, the care-team
   dashboard, the Clinician Assistant, and sign-in for patients and staff.
-- **Tomi voice worker: written, not yet run with real keys.** `voice/` holds a LiveKit worker built from
-  [Tech-sis123/agricall](https://github.com/Tech-sis123/agricall) (used with permission). It runs on its own
-  sample patient until it is pointed at the backend (`VOICE_USE_MOCKS=0`). See [voice/README.md](voice/README.md).
+- **Foundry build (branch `foundry`).** The phone voice worker, paid messaging (Termii SMS, phone-call codes) and
+  the Railway setup were removed so the agents can move to Microsoft Foundry; see
+  [docs/FOUNDRY_BUILD_PLAN.md](docs/FOUNDRY_BUILD_PLAN.md). Live browser voice (LiveKit) is switched off behind
+  `VITE_LIVE_VOICE=1`; the scripted voice session and browser speech input still work. Email prints to the log
+  (`EMAIL_PROVIDER=console`).
 - **Backend: built, not yet deployed.** FastAPI in `backend/` serves every route in `docs/api_shapes.md`: sign-in
   with email codes, patients, plans (Care Plan Agent and Plan Verifier), chat, visits, email reminders,
-  escalations, the Clinician Assistant and the Tomi worker's routes. It starts with the same sample facility as
+  escalations and the Clinician Assistant. It starts with the same sample facility as
   the mock. Open the app with `?mock=0` to use it.
 - **Agents and safety:** Care Plan, Plan Verifier, Check-in, Barrier and Escalation Summary agents are wired in.
   Every message passes the red-flag rules first (`backend/app/safety/`). The rules are a draft until the clinical
@@ -34,7 +36,7 @@ item, tick it there in the same commit as the work.
 | [docs/launch-checklist.md](docs/launch-checklist.md) | Everything left before launch, with owners, API keys and accounts |
 | [docs/architecture.md](docs/architecture.md) | How the frontend is built, and what has changed since documentation v2.1 |
 | [docs/api_shapes.md](docs/api_shapes.md) | API contract the backend must follow (the frontend mocks follow it too) |
-| [voice/README.md](voice/README.md) | Tomi's voice worker: how a call goes, the keys it needs, how to run it |
+| [docs/FOUNDRY_BUILD_PLAN.md](docs/FOUNDRY_BUILD_PLAN.md) | Moving the agents to Microsoft Foundry: phases, evaluation, observability |
 | [docs/plan-format.md](docs/plan-format.md) | The care plan's fields, what approval creates, and the decisions behind them |
 | [docs/plan-review-criteria.md](docs/plan-review-criteria.md) | What the plan checks flag, and what a clinician checks before approving a plan |
 | [docs/demo-script.md](docs/demo-script.md) | Click-through for teammates and judges, with every sign-in |
@@ -51,10 +53,10 @@ item, tick it there in the same commit as the work.
   changes: medicine or test reminders, visits, a text, a Tomi call, or a note. Nothing is saved until the clinician
   confirms. It never adds a medicine, dose, time or place the clinician didn't say, and it blocks texts or calls the
   patient hasn't agreed to.
-- **Reminders.** Generic email templates (SMS later, once there is a provider) that never name a medicine, condition or test. They go out 30 minutes
+- **Reminders.** Generic email templates that never name a medicine, condition or test. They go out 30 minutes
   before each task and at 18:00 the evening before a visit, never between 21:00 and 07:00. Patients can turn each
   channel off.
-- **Patient sign-in.** Phone number from any country and a 6-digit code (by email or voice call; SMS later), then a 4-digit PIN on
+- **Patient sign-in.** Email address and a 6-digit code by email, then a 4-digit PIN on
   a remembered phone.
   Family helpers join with an invite code from the patient.
 - **Frontend stack.** React + Vite, with a team preview on Vercel.
@@ -67,7 +69,7 @@ Careloop-AI/
 ├── README.md
 ├── CLAUDE.md                     rules for contributors and AI coding assistants
 ├── .env.example                  every key the backend needs (copy to .env)
-├── requirements.txt              Python packages for the backend and voice worker
+├── requirements.txt              Python packages for the backend and tests
 │
 ├── frontend/                     React + Vite (Nunsi)
 │   ├── index.html, landing.jsx, landing.css   landing page with doors to both apps
@@ -108,16 +110,9 @@ Careloop-AI/
 │   │   │                         barrier (Dorcas), language (Nunsi); prompts/ holds their system prompts
 │   │   ├── safety/               rules.py, red_flags.json, number_check.py (Dorcas)
 │   │   ├── services/             identity, consent, appointments, notifications, activity_log
-│   │   └── adapters/             sms, email, telephony, spitch
+│   │   ├── prompts/lines.json    Tomi's fixed lines in four languages
+│   │   └── adapters/             email
 │   └── tests/
-│
-├── voice/                        Tomi's voice worker (Nunsi); see voice/README.md
-│   ├── tomi_agent.py             LiveKit worker: language menu, PIN, safety check, check-in (Spitch + Groq)
-│   ├── call_controller.py        call states, keypad input, PIN tries
-│   ├── backend_client.py         calls to the backend, plus a mock with the sample patient
-│   ├── prompts/lines.json        Tomi's fixed lines in four languages
-│   ├── test_voice.py             tests that need no keys
-│   └── Dockerfile, requirements.txt
 │
 ├── data/                         synthetic data only
 │   ├── synthetic_patients.json   the five sample patients, matching the frontend mock
@@ -198,7 +193,7 @@ Run the backend from `backend/`:
 
 ```
 uvicorn app.main:app --port 8000      # one process only; then open the frontend with ?mock=0
-python -m pytest tests                # no keys needed: email, LiveKit and the model are mocked
+python -m pytest tests                # no keys needed: email and the model are mocked
 ```
 
 An empty database gets the sample facility on first start (Dr. Ada Okafor, `ada.okafor@kestrelgeneral.ng`,

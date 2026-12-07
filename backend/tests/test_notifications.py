@@ -1,12 +1,10 @@
 # backend/tests/test_notifications.py
 # Email reminders (doc v2, section 8): generic wording, quiet hours, consent at send time, retries.
-import base64
 import re
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
-import httpx
 import pytest
 
 from app.adapters import SendResult
@@ -39,22 +37,10 @@ def test_no_reminders_without_consent_or_email():
     assert notifications.plan_reminders(patient(channels=["web", "voice"]), [task(NOW + timedelta(hours=4))], [], NOW) == []
 
 
-def test_sms_stays_off_until_set_up(monkeypatch):
-    monkeypatch.setenv("SMS_PROVIDER", "termii")
-    monkeypatch.setenv("TERMII_API_KEY", "x")  # no base URL or sender ID yet
-
+def test_reminders_go_by_email_only():
     reminders = notifications.plan_reminders(patient(channels=["sms", "email"]), [task(NOW + timedelta(hours=4))], [], NOW)
 
     assert [item.channel for item in reminders] == ["email"]
-
-
-def test_sms_reminders_go_by_termii_once_set_up(monkeypatch):
-    for name, value in {"SMS_PROVIDER": "termii", "TERMII_API_KEY": "x", "TERMII_BASE_URL": "https://termii.test", "SMS_SENDER_ID": "CareLoop"}.items():
-        monkeypatch.setenv(name, value)
-
-    reminders = notifications.plan_reminders(patient(channels=["sms", "email"]), [task(NOW + timedelta(hours=4))], [], NOW)
-
-    assert [item.channel for item in reminders] == ["sms", "email"]
 
 
 def test_quiet_hours_move_to_seven_in_the_morning():
@@ -152,81 +138,6 @@ async def test_console_provider_sends_nothing(monkeypatch):
     assert result.ok and result.provider_id
 
 
-# ----- Termii voice calls for sign-in codes
-
-REAL_ASYNC_CLIENT = httpx.AsyncClient
-
-
-def _termii(monkeypatch, handler):
-    from app.adapters import termii
-    monkeypatch.setenv("TERMII_API_KEY", "tk_test")
-    monkeypatch.setenv("TERMII_BASE_URL", "https://termii.test/")
-    monkeypatch.setattr(termii.httpx, "AsyncClient", lambda **kw: REAL_ASYNC_CLIENT(transport=httpx.MockTransport(handler), **kw))
-    return termii
-
-
-@pytest.mark.asyncio
-async def test_termii_call_sends_digits_without_plus_and_reads_the_message_id(monkeypatch):
-    import json
-    seen = {}
-
-    def handler(request):
-        seen.update(url=str(request.url), body=json.loads(request.content))
-        return httpx.Response(200, json={"code": "ok", "message_id": "301754", "message": "Successfully Sent"})
-
-    result = await _termii(monkeypatch, handler).call_code("+2348000000101", "482913")
-    assert result.ok and result.provider_id == "301754"
-    assert seen["url"] == "https://termii.test/api/sms/otp/call"
-    assert seen["body"] == {"api_key": "tk_test", "phone_number": "2348000000101", "code": 482913}
-
-
-@pytest.mark.asyncio
-async def test_termii_refusal_is_not_retried_but_a_server_error_is(monkeypatch):
-    refused = await _termii(monkeypatch, lambda request: httpx.Response(400, json={"message": "Insufficient balance"})).call_code("+2348000000101", "111111")
-    assert not refused.ok and not refused.retryable and "Insufficient balance" in refused.error
-    busy = await _termii(monkeypatch, lambda request: httpx.Response(503, text="busy")).call_code("+2348000000101", "111111")
-    assert not busy.ok and busy.retryable
-
-
-@pytest.mark.asyncio
-async def test_termii_sms_uses_the_sender_id_and_the_dnd_route(monkeypatch):
-    import json
-    seen = {}
-
-    def handler(request):
-        seen.update(url=str(request.url), body=json.loads(request.content))
-        return httpx.Response(200, json={"code": "ok", "message_id_str": "301755", "message": "Successfully Sent"})
-
-    termii = _termii(monkeypatch, handler)
-    monkeypatch.setenv("SMS_SENDER_ID", "CareLoop")
-    result = await termii.send_sms("+2348000000101", "482913 is your CareLoop sign-in code.")
-    assert result.ok and result.provider_id == "301755"
-    assert seen["url"] == "https://termii.test/api/sms/send"
-    assert seen["body"] == {"api_key": "tk_test", "to": "2348000000101", "from": "CareLoop", "sms": "482913 is your CareLoop sign-in code.",
-                            "type": "plain", "channel": "dnd"}
-
-
-@pytest.mark.asyncio
-async def test_sign_in_code_emails_go_by_termii_once_set_up(monkeypatch):
-    import json
-    seen = {}
-
-    def handler(request):
-        seen.update(url=str(request.url), body=json.loads(request.content))
-        return httpx.Response(200, json={"code": "ok", "message_id": "301756"})
-
-    _termii(monkeypatch, handler)
-    monkeypatch.setenv("TERMII_EMAIL_CONFIG_ID", "cfg-1")
-    smtp = AsyncMock()
-    monkeypatch.setattr(notifications, "send_email", smtp)
-
-    result = await notifications.send_sign_in_code("tola.adeyemi@kestrelmail.ng", "482913")
-
-    assert result.ok and not smtp.called
-    assert seen["url"] == "https://termii.test/api/email/otp/send"
-    assert seen["body"] == {"api_key": "tk_test", "email_address": "tola.adeyemi@kestrelmail.ng", "code": "482913", "email_configuration_id": "cfg-1"}
-
-
 @pytest.mark.asyncio
 async def test_sample_addresses_are_never_really_emailed(monkeypatch):
     monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
@@ -248,35 +159,3 @@ async def test_sample_addresses_are_never_really_emailed(monkeypatch):
 def test_sender_reads_email_from_with_or_without_brackets(monkeypatch, raw, expected):
     monkeypatch.setenv("EMAIL_FROM", raw)
     assert email_adapter.sender() == expected
-
-
-@pytest.mark.asyncio
-async def test_gmail_api_sends_over_https_and_failures_are_logged(monkeypatch, caplog):
-    import json
-    seen = []
-
-    def handler(request):
-        seen.append(str(request.url))
-        if request.url.host == "oauth2.googleapis.com":
-            assert b"refresh_token=rt-test" in request.content
-            return httpx.Response(200, json={"access_token": "at-test", "expires_in": 3599})
-        assert request.headers["Authorization"] == "Bearer at-test"
-        raw = base64.urlsafe_b64decode(json.loads(request.content)["raw"]).decode()
-        if "Subject: Code ok" in raw:
-            assert "From: CareLoop <nunsi@gmail.com>" in raw and "To: someone@gmail.com" in raw
-            return httpx.Response(200, json={"id": "gm-1"})
-        return httpx.Response(403, json={"error": {"message": "Insufficient Permission"}})
-
-    monkeypatch.delenv("EMAIL_PROVIDER", raising=False)
-    for name, value in {"GMAIL_CLIENT_ID": "cid", "GMAIL_CLIENT_SECRET": "cs", "GMAIL_REFRESH_TOKEN": "rt-test",
-                        "EMAIL_FROM": "CareLoop <nunsi@gmail.com>"}.items():
-        monkeypatch.setenv(name, value)
-    monkeypatch.setitem(email_adapter._gmail_token, "expires", 0.0)
-    monkeypatch.setattr(email_adapter.httpx, "AsyncClient", lambda **kw: REAL_ASYNC_CLIENT(transport=httpx.MockTransport(handler), **kw))
-
-    sent = await email_adapter.send_email("someone@gmail.com", "Code ok", "482913")
-    assert sent.ok and sent.provider_id == "gm-1"
-    failed = await email_adapter.send_email("someone@gmail.com", "Code", "482913")
-    assert not failed.ok and "403" in failed.error
-    assert seen.count("https://oauth2.googleapis.com/token") == 1  # the access token is reused
-    assert "failed via gmail" in caplog.text

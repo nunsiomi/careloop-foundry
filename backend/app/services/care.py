@@ -40,7 +40,7 @@ def local(iso_text: str) -> datetime:
     return parse_iso(iso_text).astimezone(zone())
 
 
-LINES_PATH = Path(__file__).resolve().parents[3] / "voice" / "prompts" / "lines.json"
+LINES_PATH = Path(__file__).resolve().parents[1] / "prompts" / "lines.json"
 LANGUAGE_CODES = {"Hausa": "ha", "Yoruba": "yo", "Igbo": "ig", "English": "en"}
 
 

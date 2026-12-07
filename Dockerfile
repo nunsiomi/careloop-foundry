@@ -1,6 +1,6 @@
-# CareLoop backend with the patient app and dashboard on one address (Railway, or any Docker host).
+# CareLoop backend with the patient app and dashboard on one address (Azure Container Apps, or any Docker host).
 # The frontend is built with the real backend as its default (VITE_USE_MOCKS=0); FastAPI serves frontend/dist.
-# Keys come from the host's settings, never from this image. The voice worker deploys separately (voice/Dockerfile).
+# Keys come from the host's settings, never from this image. Tomi's fixed lines live in backend/app/prompts/.
 
 FROM node:22-slim AS frontend
 WORKDIR /src/frontend
@@ -20,7 +20,6 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/ backend/
 COPY data/ data/
-COPY voice/prompts/ voice/prompts/
 COPY --from=frontend /src/frontend/dist frontend/dist
 RUN chown -R appuser:appuser /app
 USER appuser

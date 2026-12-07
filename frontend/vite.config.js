@@ -6,6 +6,7 @@ import voiceSessions from './api/voice/sessions.js';
 const page = (path) => resolve(import.meta.dirname, path);
 
 // Serves the browser-voice token route (api/voice/sessions.js) during `npm run dev`, as Vercel does on the preview.
+// Switched off for the Foundry build: only added when VITE_LIVE_VOICE=1 (see LIVE_VOICE in shared/api.js).
 // LiveKit settings come from the .env at the repository root; nothing from it reaches the browser bundle.
 function voiceTokens() {
   return {
@@ -20,8 +21,8 @@ function voiceTokens() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), voiceTokens()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), ...(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_LIVE_VOICE === '1' ? [voiceTokens()] : [])],
   build: {
     outDir: 'dist',
     rollupOptions: {
@@ -38,4 +39,4 @@ export default defineConfig({
     // FastAPI runs on 8000 during development; the browser only talks to Vite.
     proxy: { '/api': 'http://127.0.0.1:8000' }
   }
-});
+}));

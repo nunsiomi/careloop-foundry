@@ -3,8 +3,8 @@
 Every assistant in CareLoop is Tomi. When the patient chat or the dashboard panel opens, Tomi greets the person by
 first name, says what she can do there, asks what they would like to ask, and offers a few questions to tap.
 
-- Patients and caregivers get prepared lines in the patient's language (voice/prompts/lines.json, the same file the
-  phone calls use). Nothing here is generated, and the questions only name what is on the approved plan.
+- Patients and caregivers get prepared lines in the patient's language (app/prompts/lines.json, the same file the
+  scripted voice session uses). Nothing here is generated, and the questions only name what is on the approved plan.
 - Staff get English, with questions built from their own facility's patients.
 """
 

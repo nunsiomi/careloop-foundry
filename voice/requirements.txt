@@ -1,5 +1,0 @@
-livekit-agents[groq,spitch,silero]~=1.8
-python-dotenv
-httpx
-tzdata
-pytest

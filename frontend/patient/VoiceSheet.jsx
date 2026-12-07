@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Phone, PhoneOff } from 'lucide-react';
-import { CareLoopAPI } from '../shared/api.js';
-import { connectLiveVoice } from '../shared/live-voice.js';
+import { CareLoopAPI, LIVE_VOICE } from '../shared/api.js';
 import { languageInfo } from '../shared/languages.js';
 import { useDialogFocus } from '../shared/ui.jsx';
 import { PRESENTER } from '../shared/presenter.js';
 
-// Browser voice (doc v2, flow D). A "livekit" session talks to the real Tomi worker (voice/tomi_agent.py)
-// through LiveKit: the patient just speaks, and captions come from the worker. A "mock" session is the scripted
-// stand-in: the patient picks what to say from quick phrases, and every Tomi line comes from the API.
+// Browser voice (doc v2, flow D). A "mock" session is the scripted voice session: the patient picks what to say
+// from quick phrases, and every Tomi line comes from the API. A "livekit" session (live Tomi through LiveKit) is
+// switched off for the Foundry build and only runs when LIVE_VOICE is on (VITE_LIVE_VOICE=1).
 const STATE_LABEL = {
   connecting: 'Connecting to Tomi…',
   speaking: 'Tomi is speaking',
@@ -56,6 +55,7 @@ export default function VoiceSheet({ patient, support, onClose }) {
   const startLive = async (created) => {
     setSession(created);
     try {
+      const { connectLiveVoice } = await import('../shared/live-voice.js');
       live.current = await connectLiveVoice(created, {
         phase: setPhase,
         caption: showCaption,
@@ -92,7 +92,7 @@ export default function VoiceSheet({ patient, support, onClose }) {
     (async () => {
       try {
         const [created, demo] = await Promise.all([CareLoopAPI.createVoiceSession({ patient_id: patient.id, language: patient.language }), CareLoopAPI.getVoiceDemoPhrases().catch(() => ({ phrases: [] }))]);
-        if (created.session.mode === 'livekit') {
+        if (LIVE_VOICE && created.session.mode === 'livekit') {
           await startLive(created.session);
           return;
         }
