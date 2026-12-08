@@ -8,3 +8,5 @@ __pycache__/
 *.egg-info/
 node_modules/
 frontend/dist/
+# Foundry agent names and pinned versions (python -m app.agents.foundry bootstrap)
+.local/

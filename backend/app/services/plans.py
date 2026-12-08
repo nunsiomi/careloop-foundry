@@ -31,7 +31,7 @@ async def create_plan(patient: dict, source_note: str, by: str) -> dict:
         raise ApiError("Paste the discharge note first.")
     try:
         drafted = await care_plan.run({"source_note": note, "patient": {"name": patient["name"]}})
-    except ValueError as error:  # GROQ_API_KEY missing
+    except ValueError as error:  # the model is not set up
         log.warning("Care Plan Agent unavailable: %s", error)
         drafted = {"plan": _empty_plan(), "unresolved": [{"field": "plan", "issue": "The plan could not be drafted automatically; enter it by hand",
                                                           "severity": "high", "source_text": ""}], "deliverable": False, "error": str(error)}

@@ -109,7 +109,7 @@ def test_rule_written_brief_is_factual():
     ("The patient reported chest pain.", False),                                    # does not quote the patient
 ])
 async def test_model_brief_is_kept_only_if_it_passes_every_check(model_brief, accepted):
-    with patch("app.agents.escalation.ask_groq_json", AsyncMock(return_value={"brief": model_brief})):
+    with patch("app.agents.escalation.ask_json", AsyncMock(return_value={"brief": model_brief})):
         result = await escalation.run({"escalation": ESCALATION, "open_items": ["stock barrier open"], "when": "09:24"})
     assert result["model_used"] is accepted
     assert result["brief"] == (model_brief if accepted else escalation.build_brief(ESCALATION, ["stock barrier open"], "09:24"))

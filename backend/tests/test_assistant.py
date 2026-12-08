@@ -13,7 +13,7 @@ def groq_key(monkeypatch):
 def draft(client, mailbox, text, proposed):
     from tests.test_api import staff_sign_in
     staff_sign_in(client, mailbox)
-    with patch("app.agents.assistant.ask_groq_json", AsyncMock(return_value={"actions": proposed})):
+    with patch("app.agents.assistant.ask_json", AsyncMock(return_value={"actions": proposed})):
         response = client.post("/api/assistant/drafts", json={"text": text, "patient_id": "p-zainab"})
     assert response.status_code == 200, response.text
     return response.json()["draft"]["actions"]

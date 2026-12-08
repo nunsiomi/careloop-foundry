@@ -191,8 +191,8 @@ def test_plan_flow_drafts_verifies_approves_and_creates_tasks(client, mailbox):
     patient = created.json()["patient"]
     note = (SAMPLES / "tola-adeyemi.txt").read_text(encoding="utf-8").replace("Tola Adeyemi", "Amaka Obi")
 
-    with patch("app.agents.care_plan.ask_groq_json", AsyncMock(return_value=tola_reply())), \
-         patch("app.agents.plan_verifier.ask_groq_json", AsyncMock(return_value={"issues": []})):
+    with patch("app.agents.care_plan.ask_json", AsyncMock(return_value=tola_reply())), \
+         patch("app.agents.plan_verifier.ask_json", AsyncMock(return_value={"issues": []})):
         plan = client.post(f"/api/patients/{patient['id']}/plan", json={"patient_id": patient["id"], "source_note": note}).json()["plan"]
 
     assert plan["status"] == "needs_review" and plan["verifier_issues"] == [] and plan["deliverable"] is True

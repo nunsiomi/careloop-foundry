@@ -35,7 +35,8 @@ The brief asks for a design, so a deployed app is not required. But real Foundry
 | `careloop-checkin` | Reads a patient message: dose taken, missed, barrier, question | `agents/checkin.py` | Patient's task history |
 | `careloop-tomi-chat` | Answers the patient about their own plan | `agents/tomi_chat.py` | `look_up_medicine` (MedlinePlus), `ask_care_team`, `ask_to_move_visit` |
 | `careloop-escalation` | Writes a short brief for the care team | `agents/escalation.py` | Fact set from the rules and check-in |
-| `careloop-clinician-assistant` | Turns a clinician's instruction into draft changes | `agents/assistant.py` | `look_up_medicine`, patient record |
+| `careloop-clinician-assistant` | Turns a clinician's instruction into draft changes | `agents/assistant.py` (`run`) | Clinician's words, message templates |
+| `careloop-clinician-answers` | Answers a clinician's question about the facility's patients, a pasted report or a medicine | `agents/assistant.py` (`answer`) | `look_up_medicine`, patient records |
 
 **Parts that stay as plain code (no model), on purpose:**
 - Red-flag rules (`safety/rules.py`, `red_flags.json`) run before any agent.
@@ -51,6 +52,7 @@ The brief asks for a design, so a deployed app is not required. But real Foundry
 
 1. Create (or open) the Foundry resource and project. Copy the project endpoint (`https://<resource>.services.ai.azure.com/api/projects/<project>`).
 2. Deploy `gpt-4.1-mini`. Test one Hausa and one Yoruba message in the playground. If the language is poor, also deploy `gpt-4.1` for the Language agent only.
+   **Changed 8 Dec 2026:** the free-trial subscription refused `gpt-4.1-mini` (now a Legacy model) with error 715-123420 and has no quota for the `gpt-5` minis, so every agent runs on the `gpt-oss-120b` deployment (GlobalStandard, 50 requests and 50,000 tokens a minute). It is the same model the Groq prototype used.
 3. Create Application Insights and connect it to the project (Monitoring / Tracing).
 4. On your laptop: `az login`, then `az account set --subscription <id>`.
 5. Approve anything that costs money. Look at traces and evaluations in the portal. Take the screenshots.
@@ -110,7 +112,9 @@ Each phase ends with tests passing and one commit. Give Claude Code **one phase 
 - Auth: `DefaultAzureCredential`, no API keys. Packages: `azure-ai-projects` (2.x), `azure-identity`.
 - New env vars: `AZURE_AI_PROJECT_ENDPOINT`, `AZURE_AI_MODEL_DEPLOYMENT_NAME`, `AZURE_AI_LANGUAGE_DEPLOYMENT_NAME` (optional), `LLM_PROVIDER`.
 
-**Done when:** `bootstrap` creates 7 agents you can see in the portal, and `demo` runs one note end to end. **Screenshot: the agents list.**
+The Clinician Assistant has two prompts (drafting changes, and answering questions), so it is two Foundry agents: 8 in all (8 Dec 2026).
+
+**Done when:** `bootstrap` creates 8 agents you can see in the portal, and `demo` runs one note end to end. **Screenshot: the agents list.**
 
 ### Phase 2: Guards (governance)
 

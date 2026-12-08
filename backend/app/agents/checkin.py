@@ -8,7 +8,7 @@ directly; the orchestrator validates and invokes approved tools.
 import json
 from pathlib import Path
 from typing import Any
-from app.agents.llm import groq_client, model as groq_model
+from app.agents.llm import ask_for_tool_call
 
 # 1. Load System Prompt from Markdown
 PROMPT_PATH = Path(__file__).parent / "prompts" / "checkin_prompt.md"
@@ -24,7 +24,7 @@ def load_system_prompt() -> str:
         "Process messages, track tasks, and log barriers safely without giving medical advice."
     )
 
-# 2. Define Tools for Groq Function Calling
+# 2. Tools the agent may propose (never run here)
 CHECKIN_TOOLS = [
     {
         "type": "function",
@@ -66,34 +66,22 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     Expects payload with 'message', 'care_plan', and 'history'.
     Returns structured action intent, tool proposals, and reply draft.
     """
-    # Shared Groq client (agents/llm.py): model from GROQ_MODEL, timeouts and retries in one place
-    client = groq_client()
-    model = groq_model()
-
     patient_message = payload.get("message", "")
     care_plan = payload.get("care_plan", {})
     history = payload.get("history", [])
 
     system_prompt = load_system_prompt()
 
-    # Construct messages array for the Groq client
-    messages = [{"role": "system", "content": system_prompt}]
-    messages.extend(history)
+    # The system prompt is passed separately: on Foundry it lives on the agent itself
+    messages = list(history)
     messages.append({
         "role": "user",
         "content": f"[Care Plan Context]: {json.dumps(care_plan)}\n\n[Patient Message]: {patient_message}"
     })
 
-    # Call the Groq model with tools enabled
-    response = await client.chat.completions.create(
-        model=model,
-        messages=messages,
-        tools=CHECKIN_TOOLS,
-        tool_choice="auto"
-    )
-
-    response_message = response.choices[0].message
-    reply_draft = response_message.content or "Thank you for your update. Keep following your care plan."
+    # One model turn through the shared door (agents/llm.py: Foundry or Groq); tools are proposed, not run
+    proposal = await ask_for_tool_call("careloop-checkin", system_prompt, messages, CHECKIN_TOOLS)
+    reply_draft = proposal.text or "Thank you for your update. Keep following your care plan."
 
     intent = "general_checkin"
     task_id = None
@@ -102,11 +90,11 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     confidence_state = "confident"
 
     # Parse any tool call the model proposed, and only keep it if it matches the care plan
-    if getattr(response_message, "tool_calls", None):
-        tool_call = response_message.tool_calls[0]
-        func_name = tool_call.function.name
+    if proposal.calls:
+        tool_call = proposal.calls[0]
+        func_name = tool_call["name"]
         try:
-            func_args = json.loads(tool_call.function.arguments or "{}")
+            func_args = json.loads(tool_call["arguments"] or "{}")
         except json.JSONDecodeError:
             func_args = {}
 
@@ -123,7 +111,7 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
             requires_confirmation = True
         else:
             confidence_state = "needs_confirmation"
-            if not response_message.content:
+            if not proposal.text:
                 reply_draft = "Sorry, I did not quite follow. Which part of your care plan do you mean?"
 
     # Return the clean structured contract dictionary expected by Olamide

@@ -10,3 +10,4 @@
 frontend/dist
 frontend/_legacy
 docs
+.local

@@ -6,6 +6,8 @@ apscheduler
 sqlalchemy>=2
 psycopg[binary]
 groq
+azure-ai-projects>=2.11,<3   # Foundry prompt agents (LLM_PROVIDER=foundry)
+azure-identity
 httpx
 python-dotenv
 tzdata

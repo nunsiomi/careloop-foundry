@@ -23,7 +23,7 @@ def groq_key(monkeypatch):
 
 async def draft(name: str, model_reply, **payload) -> tuple[dict, AsyncMock]:
     mock = AsyncMock(side_effect=model_reply) if isinstance(model_reply, list) else AsyncMock(return_value=model_reply)
-    with patch("app.agents.care_plan.ask_groq_json", mock):
+    with patch("app.agents.care_plan.ask_json", mock):
         result = await care_plan.run({"source_note": note(name), **payload})
     return result, mock
 
@@ -111,7 +111,7 @@ async def test_retry_recovers_from_one_bad_reply():
 
 @pytest.mark.asyncio
 async def test_empty_note_never_calls_the_model():
-    with patch("app.agents.care_plan.ask_groq_json", AsyncMock()) as mock:
+    with patch("app.agents.care_plan.ask_json", AsyncMock()) as mock:
         result = await care_plan.run({"source_note": "   "})
 
     mock.assert_not_awaited()

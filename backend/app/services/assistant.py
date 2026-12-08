@@ -6,11 +6,10 @@ drafting step can replace `draft_action` later without changing the contract (do
 """
 
 import logging
-import os
 import re
 from datetime import datetime, timedelta
 
-from groq import GroqError
+from app.agents.llm import ModelError, configured as model_ready
 
 from app.agents import assistant as assistant_agent
 from app.db import store
@@ -239,7 +238,7 @@ def _rules_answer(patient: dict | None, facility: str) -> str:
 async def answer_with_model(text: str, patient: dict | None, facility: str, history: list[dict] | None = None) -> dict:
     """An answer about the facility's patients, a pasted report or a medicine. Nothing is changed."""
     reply = None
-    if os.getenv("GROQ_API_KEY"):
+    if model_ready():
         async def look_up_medicine(name: str = "") -> dict:
             return drug_info.for_care_team(await drug_info.look_up(name))
         turns = [{"role": item["role"], "content": str(item["content"])[:2000]} for item in (history or [])[-6:]
@@ -248,7 +247,7 @@ async def answer_with_model(text: str, patient: dict | None, facility: str, hist
             reply = await assistant_agent.answer({"question": text, "today": _local_now().strftime("%A %d %B %Y, %H:%M"),
                                                   "facility_patients": briefs.facility_overview(facility),
                                                   "patient": briefs.staff_brief(patient) if patient else None, "history": turns}, look_up_medicine)
-        except (ValueError, GroqError) as error:
+        except (ValueError, ModelError) as error:
             log.warning("Assistant answer unavailable: %s", error)
     return {"instruction": text, "mode": "answer", "patient": _patient_view(patient) if patient else None, "needs_patient": False,
             "reply": reply or _rules_answer(patient, facility), "actions": [], "templates": []}
@@ -485,13 +484,13 @@ async def draft_with_model(text: str, patient_id: str | None, facility: str, his
             raise ApiError("Patient was not found.", 404)
         return await answer_with_model(instruction, patient, facility, history)
     base = draft(text, patient_id, facility)
-    if base["needs_patient"] or not os.getenv("GROQ_API_KEY"):
+    if base["needs_patient"] or not model_ready():
         return base
     patient = store().get("patients", base["patient"]["id"])
     try:
         proposed = await assistant_agent.run({"instruction": base["instruction"], "patient_name": patient["name"], "today": _local_now(),
                                               "timezone": str(care.zone()), "templates": [item["id"] for item in base["templates"]]})
-    except (ValueError, GroqError):
+    except (ValueError, ModelError):
         return base
     whole = base["instruction"].strip().rstrip(".").lower()
     proposed = [action for action in proposed if not (action["kind"] == "note" and len(proposed) > 1

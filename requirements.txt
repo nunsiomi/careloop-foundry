@@ -5,6 +5,8 @@ apscheduler
 sqlalchemy>=2
 psycopg[binary]  # hosted Postgres; SQLite needs nothing extra
 groq
+azure-ai-projects>=2.11,<3
+azure-identity
 httpx
 pytest
 pytest-asyncio

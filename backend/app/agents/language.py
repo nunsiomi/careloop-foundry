@@ -15,9 +15,7 @@ Hausa, Yoruba and Igbo output stays Beta until native speakers have checked it.
 import json
 from typing import Any
 
-from groq import GroqError
-
-from app.agents.llm import ask_groq_json
+from app.agents.llm import ModelError, ask_json
 from app.safety import number_check
 
 LANGUAGES = {"Hausa": "Hausa", "Yoruba": "Yoruba (with tone marks)", "Igbo": "Igbo (with dots under letters)", "English": "plain English"}
@@ -60,8 +58,8 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
         return english
     request = {"message": source, "language": LANGUAGES[language], "reading_level": LEVELS.get(level, LEVELS["standard"]), "protected_terms": protected}
     try:
-        reply = await ask_groq_json(SYSTEM_PROMPT, json.dumps(request, ensure_ascii=False))
-    except (ValueError, GroqError):
+        reply = await ask_json("careloop-language", SYSTEM_PROMPT, json.dumps(request, ensure_ascii=False))
+    except (ValueError, ModelError):
         return {**english, "uncertainty_flags": ["translation unavailable"]}
     adapted = str(reply.get("text") or "").strip()
     problems = _checks(source, adapted, protected) if adapted else ["empty translation"]

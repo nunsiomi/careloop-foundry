@@ -1,4 +1,4 @@
-"""Test settings: a fresh SQLite file per test, no scheduler, no real email, LiveKit or Groq calls."""
+"""Test settings: a fresh SQLite file per test, no scheduler, no real email, LiveKit, Groq or Foundry calls."""
 
 import os
 import re
@@ -10,6 +10,8 @@ os.environ.update({
     "CARELOOP_SCHEDULER": "0", "CARELOOP_DEMO": "1", "CARELOOP_DISABLE_RATE_LIMITS": "1", "EMAIL_PROVIDER": "console",
     "VOICE_SERVICE_TOKEN": "test-worker-token", "GROQ_API_KEY": "mock_key_for_testing", "APP_URL": "http://localhost:5173",
     "LIVEKIT_URL": "", "LIVEKIT_API_KEY": "", "LIVEKIT_API_SECRET": "", "LIVEKIT_SIP_TRUNK_ID": "",
+    # Tests use Groq settings with the client switched off (below); Foundry tests set their own fake client.
+    "LLM_PROVIDER": "groq", "AZURE_AI_PROJECT_ENDPOINT": "", "AZURE_AI_MODEL_DEPLOYMENT_NAME": "", "AZURE_AI_LANGUAGE_DEPLOYMENT_NAME": "",
 })
 
 
@@ -31,12 +33,18 @@ class Mailbox:
 
 @pytest.fixture(autouse=True)
 def no_real_model_calls(monkeypatch):
-    """Any model call a test does not mock fails fast instead of reaching Groq (agents then use their fallbacks)."""
+    """Any model call a test does not mock fails fast instead of reaching Groq or Foundry (agents then use their
+    fallbacks). Nothing in the test suite may reach the cloud."""
+    from app.agents import foundry, llm
+
     def offline():
-        raise ValueError("model calls are off in tests")
-    from app.agents import checkin, llm
+        raise llm.ModelError("model calls are off in tests")
+
+    async def foundry_offline():
+        raise llm.ModelError("Foundry calls are off in tests")
+
     monkeypatch.setattr(llm, "groq_client", offline)
-    monkeypatch.setattr(checkin, "groq_client", offline)
+    monkeypatch.setattr(foundry, "_openai_client", foundry_offline)
 
 
 @pytest.fixture

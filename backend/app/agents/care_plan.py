@@ -9,16 +9,15 @@ match it). Whatever is missing or unclear comes back as `unresolved`, and any hi
 plan from being delivered until the clinician fixes it and approves.
 """
 
-import os
 import re
 from pathlib import Path
 from typing import Any
 
-from groq import GroqError
 from pydantic import ValidationError
 
 from app.agents import plan_rules
-from app.agents.llm import ask_groq_json
+from app.agents import llm
+from app.agents.llm import ModelError, ask_json
 from app.models import CarePlanResult, PlanDraft, PlanIssue
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "care_plan_prompt.md"
@@ -83,8 +82,8 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     patient_name = (payload.get("patient") or {}).get("name", "")
     if not note.strip():
         return _failed("The discharge note is empty")
-    if not os.getenv("GROQ_API_KEY"):
-        raise ValueError("GROQ_API_KEY environment variable is missing or empty.")
+    if not llm.configured():
+        raise ValueError(f"The model is not set up (LLM_PROVIDER={llm.provider()}).")
 
     system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
     user_content = f"[Discharge note]\n{note}"
@@ -92,10 +91,10 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     draft = None
     for _ in range(MAX_ATTEMPTS):
         try:
-            raw = await ask_groq_json(system_prompt, user_content)
+            raw = await ask_json("careloop-care-plan", system_prompt, user_content)
             draft = PlanDraft.model_validate(raw)
             break
-        except (ValueError, ValidationError, GroqError):  # ValueError covers bad JSON
+        except (ValueError, ValidationError, ModelError):  # ValueError covers bad JSON
             continue
     if draft is None:
         return _failed("The model did not return a valid plan")

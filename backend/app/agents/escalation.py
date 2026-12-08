@@ -4,7 +4,7 @@ Returns structured findings or proposed actions only. Never writes care records
 directly; the orchestrator validates and invokes approved tools.
 
 `build_brief` writes the brief from the record alone, at once, so the care team never waits for a model.
-`run` asks Groq for a shorter brief from the same facts and keeps it only if it passes every check: it quotes the
+`run` asks the model for a shorter brief from the same facts and keeps it only if it passes every check: it quotes the
 patient's own words, adds no number that is not in the facts, and uses none of the words that would choose a
 diagnosis or urgency or suggest help is on the way. Otherwise the rule-written brief stands.
 """
@@ -13,9 +13,7 @@ import json
 import re
 from typing import Any
 
-from groq import GroqError
-
-from app.agents.llm import ask_groq_json
+from app.agents.llm import ModelError, ask_json
 from app.safety import number_check
 
 FORBIDDEN = re.compile(r"\b(diagnos\w*|likely|probabl\w*|suggests?|consistent with|heart attack|myocardial|infarction|cardiac arrest|angina|"
@@ -70,8 +68,8 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
         return {"brief": fallback, "model_used": False}
     fact_set = facts(escalation, open_items, when)
     try:
-        reply = await ask_groq_json(SYSTEM_PROMPT, json.dumps(fact_set, ensure_ascii=False))
-    except (ValueError, GroqError):
+        reply = await ask_json("careloop-escalation", SYSTEM_PROMPT, json.dumps(fact_set, ensure_ascii=False))
+    except (ValueError, ModelError):
         return {"brief": fallback, "model_used": False}
     brief = str(reply.get("brief") or "").strip()
     return {"brief": brief, "model_used": True} if passes_checks(brief, fact_set) else {"brief": fallback, "model_used": False}

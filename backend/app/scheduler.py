@@ -7,11 +7,11 @@ A missed task is never treated as a missed dose; it shows as overdue for the car
 
 import asyncio
 import logging
-import os
 from datetime import timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from app.agents.llm import configured as model_ready
 from app.db import store
 from app.services import escalations, identity, outbox
 from app.services.activity_log import log_event
@@ -69,7 +69,7 @@ async def tick() -> None:
             mark_overdue()
             await escalations.send_alerts()
             await invite_followups()
-            if os.getenv("GROQ_API_KEY"):
+            if model_ready():
                 await escalations.improve_briefs()
             clear_expired()
         except Exception:  # keep the scheduler alive; the next run tries again

@@ -11,7 +11,7 @@ SOURCE = "Your medicine Amlodipine 5 mg tablet, 1 tablet, is due at 09:00."
 
 
 async def translate(model_text, **payload):
-    with patch("app.agents.language.ask_groq_json", AsyncMock(return_value={"text": model_text, "unsure": []})) as mock:
+    with patch("app.agents.language.ask_json", AsyncMock(return_value={"text": model_text, "unsure": []})) as mock:
         result = await language.run({"text": SOURCE, "language": "Yoruba", "reading_level": "basic",
                                      "protected_terms": ["Amlodipine 5 mg tablet"], **payload})
     return result, mock
@@ -44,7 +44,7 @@ async def test_plain_english_is_not_sent_to_the_model():
 
 def test_chat_reply_in_the_patients_language_keeps_the_english(client, mailbox):
     tola(client, mailbox)
-    with patch("app.agents.language.ask_groq_json", AsyncMock(return_value={"text": "O ṣeun. Mo ti kọ ọ silẹ.", "unsure": []})):
+    with patch("app.agents.language.ask_json", AsyncMock(return_value={"text": "O ṣeun. Mo ti kọ ọ silẹ.", "unsure": []})):
         reply = say(client, "Done", quick_reply="done")["reply"]
     assert reply["original_text"] == "O ṣeun. Mo ti kọ ọ silẹ." and reply["english_text"] == "Thank you. I have noted that you took it."
     assert reply["language"] == "Yoruba" and reply["number_check_passed"] is True
@@ -53,7 +53,7 @@ def test_chat_reply_in_the_patients_language_keeps_the_english(client, mailbox):
 def test_emergency_line_uses_the_prepared_translation_not_the_model(client, mailbox):
     tola(client, mailbox)
     agent = AsyncMock()
-    with patch("app.agents.language.ask_groq_json", agent):
+    with patch("app.agents.language.ask_json", agent):
         reply = say(client, "My chest hurts")["reply"]
     agent.assert_not_awaited()
     assert reply["original_text"].startswith("Tí ara yín kò bá yá rárá") and reply["original_text"].endswith("I have sent this to your care team.")

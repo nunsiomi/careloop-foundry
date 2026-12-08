@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.agents.llm import ask_groq_json, ask_groq_with_tools
+from app.agents.llm import ask_json, ask_with_tools
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "assistant_prompt.md"
 KINDS = {"medicine", "test", "visit", "send_text", "call_patient", "note"}
@@ -24,7 +24,7 @@ async def run(payload: dict[str, Any]) -> list[dict]:
     today: datetime = payload["today"]
     context = {"instruction": payload["instruction"], "patient": payload["patient_name"], "timezone": payload["timezone"],
                "today": today.strftime("%A %Y-%m-%d %H:%M"), "templates": payload.get("templates", [])}
-    reply = await ask_groq_json(PROMPT_PATH.read_text(encoding="utf-8"), json.dumps(context, ensure_ascii=False))
+    reply = await ask_json("careloop-clinician-assistant", PROMPT_PATH.read_text(encoding="utf-8"), json.dumps(context, ensure_ascii=False))
     actions = reply.get("actions")
     if not isinstance(actions, list):
         raise ValueError("model did not return a list of actions")
@@ -48,7 +48,7 @@ async def answer(payload: dict[str, Any], look_up_medicine) -> str:
     context = {key: payload[key] for key in ("today", "facility_patients", "patient")}
     messages = [*payload.get("history", []),
                 {"role": "user", "content": f"[Records]\n{json.dumps(context, ensure_ascii=False, default=str)}\n\n[Question]\n{payload['question']}"}]
-    text = await ask_groq_with_tools(ANSWER_PROMPT_PATH.read_text(encoding="utf-8"), messages, [LOOK_UP_MEDICINE],
+    text = await ask_with_tools("careloop-clinician-answers", ANSWER_PROMPT_PATH.read_text(encoding="utf-8"), messages, [LOOK_UP_MEDICINE],
                                      {"look_up_medicine": look_up_medicine})
     text = re.sub(r"\*\*|__|^#+\s*", "", text, flags=re.M)  # the dashboard shows plain text
     if not text.strip():

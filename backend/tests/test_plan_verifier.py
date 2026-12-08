@@ -117,7 +117,7 @@ async def test_model_findings_must_quote_the_note_and_name_a_real_field(monkeypa
         {"field": "tests", "issue": "Bad severity", "severity": "urgent", "source_text": ""},
     ]}
 
-    with patch("app.agents.plan_verifier.ask_groq_json", AsyncMock(return_value=model_reply)):
+    with patch("app.agents.plan_verifier.ask_json", AsyncMock(return_value=model_reply)):
         result = await plan_verifier.run({"source_note": source, "plan": EXPECTED["grace-bassey.txt"]["plan"]})
 
     assert result["model_checked"] is True
@@ -131,7 +131,7 @@ async def test_model_findings_must_quote_the_note_and_name_a_real_field(monkeypa
 async def test_rule_checks_stand_when_the_model_fails(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "mock_key_for_testing")
 
-    with patch("app.agents.plan_verifier.ask_groq_json", AsyncMock(side_effect=ValueError("bad JSON"))):
+    with patch("app.agents.plan_verifier.ask_json", AsyncMock(side_effect=ValueError("bad JSON"))):
         result = await plan_verifier.run({"source_note": note("ibrahim-danjuma.txt"), "plan": EXPECTED["ibrahim-danjuma.txt"]["plan"]})
 
     assert result["model_checked"] is False

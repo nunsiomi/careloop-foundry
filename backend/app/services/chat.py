@@ -11,15 +11,14 @@ Order for every message:
    chat agent, which answers from the patient's own plan, can say what a plan medicine is generally for
    (MedlinePlus) and passes other questions to the care team. Every model reply is used only if it passes the
    number check and the advice guard; otherwise a fixed, approved line is sent.
-5. Without a model (no GROQ_API_KEY or an error), simple word matching does the same jobs.
+5. Without a model (not set up, or an error), simple word matching does the same jobs.
 """
 
 import json
 import logging
-import os
 import re
 
-from groq import GroqError
+from app.agents.llm import ModelError, configured as model_ready
 
 from app.agents import barrier as barrier_agent
 from app.agents import checkin, tomi_chat
@@ -115,7 +114,7 @@ async def _tomi_answer(patient: dict, text: str, actor: str | None) -> str | Non
         reply = await tomi_chat.run({"message": text, "patient": brief, "speaker": actor or patient["name"], "history": history,
                                      "today": care.local(now_iso()).strftime("%A %d %B %Y, %H:%M")},
                                     {"look_up_medicine": look_up_medicine, "ask_care_team": ask_care_team, "ask_to_move_visit": ask_to_move_visit})
-    except (GroqError, ValueError) as error:
+    except (ModelError, ValueError) as error:
         log.warning("Tomi chat agent unavailable: %s", error)
         return FIXED["passed_on"] if passed_on else None
     fallback = FIXED["passed_on"] if passed_on else FIXED["received"]
@@ -233,7 +232,7 @@ async def handle(patient: dict, payload: dict, actor: str | None = None) -> dict
 
     # 4. Free text. A question goes straight to Tomi, who answers from the plan (or passes it to the care team).
     if QUESTION.search(safety.normalize(text)):
-        answer = await _tomi_answer(patient, text, actor) if os.getenv("GROQ_API_KEY") else None
+        answer = await _tomi_answer(patient, text, actor) if model_ready() else None
         if answer in (None, FIXED["received"]):  # no model, or its answer did not pass the guards
             answer = _plan_answer(patient, text) or answer
         if answer:
@@ -249,11 +248,11 @@ async def handle(patient: dict, payload: dict, actor: str | None = None) -> dict
                            if moved else "You have no upcoming visit to move. Your care team can help.")
         return result
 
-    if os.getenv("GROQ_API_KEY"):
+    if model_ready():
         care_plan, history = _checkin_context(patient)
         try:
             proposal = await checkin.run({"message": text, "care_plan": care_plan, "history": history})
-        except (GroqError, ValueError) as error:
+        except (ModelError, ValueError) as error:
             log.warning("Check-in Agent unavailable: %s", error)
             proposal = None
         if proposal:

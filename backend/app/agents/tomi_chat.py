@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.agents.llm import ask_groq_with_tools
+from app.agents.llm import ask_with_tools
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "tomi_chat_prompt.md"
 TOOLS = [
@@ -33,4 +33,4 @@ async def run(payload: dict[str, Any], handlers: dict[str, Any]) -> str:
     about = {"today": payload.get("today"), "speaker": payload.get("speaker"), **payload["patient"]}
     messages = [*payload.get("history", []),
                 {"role": "user", "content": f"[About the patient]\n{json.dumps(about, ensure_ascii=False)}\n\n[Message]\n{payload['message']}"}]
-    return await ask_groq_with_tools(PROMPT_PATH.read_text(encoding="utf-8"), messages, TOOLS, handlers)
+    return await ask_with_tools("careloop-tomi-chat", PROMPT_PATH.read_text(encoding="utf-8"), messages, TOOLS, handlers)

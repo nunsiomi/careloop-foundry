@@ -20,8 +20,8 @@ def test_discharge_note_to_escalation_on_the_dashboard(client, mailbox):
     staff_sign_in(client, mailbox)
     patient = client.post("/api/patients", json={"name": "Amaka Obi", "phone_e164": PHONE, "email": EMAIL, "language": "Igbo"}).json()["patient"]
     note = (SAMPLES / "tola-adeyemi.txt").read_text(encoding="utf-8").replace("Tola Adeyemi", "Amaka Obi")
-    with patch("app.agents.care_plan.ask_groq_json", AsyncMock(return_value=tola_reply())), \
-         patch("app.agents.plan_verifier.ask_groq_json", AsyncMock(return_value={"issues": []})):
+    with patch("app.agents.care_plan.ask_json", AsyncMock(return_value=tola_reply())), \
+         patch("app.agents.plan_verifier.ask_json", AsyncMock(return_value={"issues": []})):
         plan = client.post(f"/api/patients/{patient['id']}/plan", json={"patient_id": patient["id"], "source_note": note}).json()["plan"]
     assert plan["status"] == "needs_review"
     assert not store().where("tasks", patient_id=patient["id"]) and not store().where("notifications", patient_id=patient["id"])

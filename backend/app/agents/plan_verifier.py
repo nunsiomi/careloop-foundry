@@ -9,16 +9,15 @@ the note exactly. A "clean" verdict never replaces clinician approval, and any h
 not deliverable.
 """
 
-import os
 import re
 from pathlib import Path
 from typing import Any
 
-from groq import GroqError
 from pydantic import BaseModel, ValidationError
 
 from app.agents import plan_rules
-from app.agents.llm import ask_groq_json
+from app.agents import llm
+from app.agents.llm import ModelError, ask_json
 from app.models import PlanDraft, PlanIssue, VerifierResult
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "plan_verifier_prompt.md"
@@ -85,15 +84,15 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     found = plan_rules.issues(note, plan, patient_name)
 
     model_checked = False
-    if payload.get("use_model", True) and os.getenv("GROQ_API_KEY"):
+    if payload.get("use_model", True) and llm.configured():
         prompt = PROMPT_PATH.read_text(encoding="utf-8")
         content = f"[Discharge note]\n{note}\n\n[Draft plan]\n{plan.model_dump_json(indent=2)}"
         try:
-            raw = await ask_groq_json(prompt, content)
+            raw = await ask_json("careloop-plan-verifier", prompt, content)
             flagged = {issue.field for issue in found}
             found += [issue for issue in _model_issues(note, plan, raw) if issue.field not in flagged]
             model_checked = True
-        except (ValueError, GroqError):
+        except (ValueError, ModelError):
             pass  # the rule checks still stand; model_checked tells the dashboard the second pass did not run
 
     return VerifierResult(
