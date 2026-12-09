@@ -27,6 +27,7 @@ from app.db import store
 from app.safety import number_check
 from app.safety import rules as safety
 from app.services import briefs, care, drug_info, escalations
+from app import telemetry
 from app.services.activity_log import log_event
 from app.util import now_iso
 
@@ -190,6 +191,11 @@ def _did_not_work(patient: dict, actor: str | None, text: str) -> str:
 
 
 async def handle(patient: dict, payload: dict, actor: str | None = None) -> dict:
+    with telemetry.operation("patient_message", patient["id"]):
+        return await _handle(patient, payload, actor)
+
+
+async def _handle(patient: dict, payload: dict, actor: str | None = None) -> dict:
     text = str(payload.get("original_text") or "").strip()
     quick = payload.get("quick_reply")
     task = store().get("tasks", payload.get("task_id")) if payload.get("task_id") else care.next_open_task(patient["id"])

@@ -8,6 +8,7 @@ psycopg[binary]
 groq
 azure-ai-projects>=2.11,<3   # Foundry prompt agents (LLM_PROVIDER=foundry)
 azure-identity
+azure-monitor-opentelemetry>=1.8,<2   # traces and metrics to Application Insights
 httpx
 python-dotenv
 tzdata

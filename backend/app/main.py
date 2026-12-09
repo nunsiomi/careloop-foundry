@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
-from app import scheduler, seed  # noqa: E402  (after .env is loaded)
+from app import scheduler, seed, telemetry  # noqa: E402  (after .env is loaded)
 from app.db import Store, set_store, store  # noqa: E402
 from app.routes import admin, assistant, auth, care, voice  # noqa: E402
 from app.util import ApiError  # noqa: E402
@@ -29,6 +29,7 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    telemetry.setup()  # traces and metrics to Application Insights, if configured
     set_store(Store())
     if store().is_empty() and os.getenv("CARELOOP_SEED", "1") == "1":
         seed.load_into(store())

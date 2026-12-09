@@ -7,6 +7,7 @@ The alert emails say only that an escalation needs review and link to the dashbo
 import logging
 from datetime import timedelta
 
+from app import telemetry
 from app.adapters.email import send_email
 from app.agents import escalation as summary_agent
 from app.db import store
@@ -40,6 +41,7 @@ def create(patient: dict, text: str, channel: str, *, rule_id: str, rule_label: 
         "note": None, "target_id": target_id, "alert_sent_at": None, "backup_sent_at": None, "brief_source": "rules",
         "history": [{"status": "created", "at": stamp, "by": None}],
     }
+    telemetry.escalation_opened(severity, rule_id, channel)
     record["brief"] = summary_agent.build_brief(record, items, care.local(stamp).strftime("%H:%M"))
     record["brief_ready"] = True
     store().add("escalations", record)
@@ -89,8 +91,9 @@ async def improve_briefs() -> None:
     for escalation in store().where("escalations", brief_source="rules"):
         if escalation["status"] == "resolved":
             continue
-        result = await summary_agent.run({"escalation": escalation, "open_items": open_items(escalation["patient_id"]),
-                                          "when": care.local(escalation["created_at"]).strftime("%H:%M")})
+        with telemetry.operation("escalation_brief", escalation["patient_id"]):
+            result = await summary_agent.run({"escalation": escalation, "open_items": open_items(escalation["patient_id"]),
+                                              "when": care.local(escalation["created_at"]).strftime("%H:%M")})
         escalation["brief_source"] = "model" if result["model_used"] else "rules-final"
         escalation["brief"] = result["brief"]
 

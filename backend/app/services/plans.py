@@ -13,6 +13,7 @@ from app.agents import care_plan, plan_rules, plan_verifier
 from app.db import store
 from app.models import PlanDraft
 from app.services import care, identity, outbox
+from app import telemetry
 from app.services.activity_log import log_event
 from app.util import ApiError, iso, make_id, now, now_iso
 
@@ -26,6 +27,11 @@ def _empty_plan() -> dict:
 
 
 async def create_plan(patient: dict, source_note: str, by: str) -> dict:
+    with telemetry.operation("discharge_pipeline", patient["id"]):
+        return await _create_plan(patient, source_note, by)
+
+
+async def _create_plan(patient: dict, source_note: str, by: str) -> dict:
     note = (source_note or "").strip()
     if not note:
         raise ApiError("Paste the discharge note first.")

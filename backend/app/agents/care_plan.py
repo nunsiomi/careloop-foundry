@@ -89,9 +89,9 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
     user_content = f"[Discharge note]\n{note}"
     raw: dict[str, Any] = {}
     draft = None
-    for _ in range(MAX_ATTEMPTS):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            raw = await ask_json("careloop-care-plan", system_prompt, user_content)
+            raw = await ask_json("careloop-care-plan", system_prompt, user_content, attempt=attempt)
             draft = PlanDraft.model_validate(raw)
             break
         except (ValueError, ValidationError, ModelError):  # ValueError covers bad JSON

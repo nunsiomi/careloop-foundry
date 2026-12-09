@@ -27,6 +27,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any, Callable
 
+from app import telemetry
 from app.agents.llm import ModelError, ToolProposal, call_tool, parse_json_object
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -179,6 +180,7 @@ async def close() -> None:
 
 def _record(agent: str, version: str, started: float, status: str, response: Any = None, error: str | None = None) -> None:
     usage = getattr(response, "usage", None)
+    telemetry.note_call((pinned(agent).get("model") or ""), version, getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))
     RUNS.append({"agent": agent, "version": version, "status": status, "latency_ms": round((time.perf_counter() - started) * 1000),
                  "input_tokens": getattr(usage, "input_tokens", None), "output_tokens": getattr(usage, "output_tokens", None),
                  "error": error, "at": time.time()})
@@ -243,6 +245,7 @@ async def run_with_tools(agent: str, messages: list[dict], handlers: dict[str, A
         if not calls:
             return (getattr(response, "output_text", "") or "").strip()
         items += [_as_input(item) for item in response.output]  # reasoning and the calls themselves
+        telemetry.note_tools(len(calls))
         for call in calls:
             result = await call_tool(handlers, call.name, call.arguments)
             items.append({"type": "function_call_output", "call_id": call.call_id, "output": json.dumps(result, ensure_ascii=False)})
@@ -378,6 +381,18 @@ def _runs_since(start: int) -> str:
 
 
 async def demo(note_path: Path, language: str, patient_name: str) -> int:
+    """The whole run is one trace (careloop discharge_pipeline), with a span per agent run."""
+    from opentelemetry import trace
+    with telemetry.operation("discharge_pipeline"):
+        trace_id = format(trace.get_current_span().get_span_context().trace_id, "032x")
+        result = await _demo(note_path, language, patient_name)
+    sent = "sent to Application Insights" if telemetry.setup() else "not exported (APPLICATIONINSIGHTS_CONNECTION_STRING is not set)"
+    print()
+    print(f"Trace {trace_id}: {sent}")
+    return result
+
+
+async def _demo(note_path: Path, language: str, patient_name: str) -> int:
     from app.agents import care_plan, language as language_agent, plan_rules, plan_verifier
     from app.models import PlanDraft
 
@@ -456,11 +471,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "bootstrap":
         return bootstrap(dry_run=args.dry_run, force=args.force)
 
+    telemetry.setup()
+
     async def demo_and_close() -> int:
         try:
             return await demo(args.note, args.language, args.patient)
         finally:
             await close()
+            telemetry.flush()
     return asyncio.run(demo_and_close())
 
 

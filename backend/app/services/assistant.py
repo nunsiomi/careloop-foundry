@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 
 from app.agents.llm import ModelError, configured as model_ready
 
+from app import telemetry
 from app.agents import assistant as assistant_agent
 from app.db import store
 from app.safety import number_check
@@ -244,9 +245,10 @@ async def answer_with_model(text: str, patient: dict | None, facility: str, hist
         turns = [{"role": item["role"], "content": str(item["content"])[:2000]} for item in (history or [])[-6:]
                  if isinstance(item, dict) and item.get("role") in ("user", "assistant") and item.get("content")]
         try:
-            reply = await assistant_agent.answer({"question": text, "today": _local_now().strftime("%A %d %B %Y, %H:%M"),
-                                                  "facility_patients": briefs.facility_overview(facility),
-                                                  "patient": briefs.staff_brief(patient) if patient else None, "history": turns}, look_up_medicine)
+            with telemetry.operation("clinician_question", patient["id"] if patient else None):
+                reply = await assistant_agent.answer({"question": text, "today": _local_now().strftime("%A %d %B %Y, %H:%M"),
+                                                      "facility_patients": briefs.facility_overview(facility),
+                                                      "patient": briefs.staff_brief(patient) if patient else None, "history": turns}, look_up_medicine)
         except (ValueError, ModelError) as error:
             log.warning("Assistant answer unavailable: %s", error)
     return {"instruction": text, "mode": "answer", "patient": _patient_view(patient) if patient else None, "needs_patient": False,
@@ -488,8 +490,9 @@ async def draft_with_model(text: str, patient_id: str | None, facility: str, his
         return base
     patient = store().get("patients", base["patient"]["id"])
     try:
-        proposed = await assistant_agent.run({"instruction": base["instruction"], "patient_name": patient["name"], "today": _local_now(),
-                                              "timezone": str(care.zone()), "templates": [item["id"] for item in base["templates"]]})
+        with telemetry.operation("clinician_instruction", patient["id"]):
+            proposed = await assistant_agent.run({"instruction": base["instruction"], "patient_name": patient["name"], "today": _local_now(),
+                                                  "timezone": str(care.zone()), "templates": [item["id"] for item in base["templates"]]})
     except (ValueError, ModelError):
         return base
     whole = base["instruction"].strip().rstrip(".").lower()

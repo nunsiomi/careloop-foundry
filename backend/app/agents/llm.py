@@ -14,6 +14,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Any
 
+from app import telemetry
+
 DEFAULT_MODEL = "openai/gpt-oss-120b"
 TIMEOUT_SECONDS = 30
 
@@ -44,30 +46,34 @@ def configured() -> bool:
 
 # ----- Public functions: every agent calls these with its Foundry agent name
 
-async def ask_json(agent: str, system_prompt: str, user_content: str) -> dict[str, Any]:
-    """One call that must return a JSON object. Raises ValueError (not a JSON object) or ModelError."""
-    if provider() == "foundry":
-        from app.agents import foundry
-        return await foundry.run_json(agent, user_content)
-    return await _groq_json(system_prompt, user_content)
+async def ask_json(agent: str, system_prompt: str, user_content: str, attempt: int = 1) -> dict[str, Any]:
+    """One call that must return a JSON object. Raises ValueError (not a JSON object) or ModelError.
+    attempt counts the caller's retries, for the trace."""
+    with telemetry.agent_run(agent, provider(), attempt):
+        if provider() == "foundry":
+            from app.agents import foundry
+            return await foundry.run_json(agent, user_content)
+        return await _groq_json(system_prompt, user_content)
 
 
 async def ask_with_tools(agent: str, system_prompt: str, messages: list[dict], tools: list[dict], handlers: dict[str, Any],
                          rounds: int = 3, temperature: float = 0.2) -> str:
     """A conversation in which the model may call our tools (handlers: name -> async function returning a dict).
     Returns the model's final text. Raises ValueError or ModelError."""
-    if provider() == "foundry":
-        from app.agents import foundry
-        return await foundry.run_with_tools(agent, messages, handlers, rounds=rounds)
-    return await _groq_with_tools(system_prompt, messages, tools, handlers, rounds, temperature)
+    with telemetry.agent_run(agent, provider()):
+        if provider() == "foundry":
+            from app.agents import foundry
+            return await foundry.run_with_tools(agent, messages, handlers, rounds=rounds)
+        return await _groq_with_tools(system_prompt, messages, tools, handlers, rounds, temperature)
 
 
 async def ask_for_tool_call(agent: str, system_prompt: str, messages: list[dict], tools: list[dict]) -> ToolProposal:
     """One turn in which the model may propose tool calls. Nothing is run: the caller checks the proposal."""
-    if provider() == "foundry":
-        from app.agents import foundry
-        return await foundry.run_for_tool_call(agent, messages)
-    return await _groq_for_tool_call(system_prompt, messages, tools)
+    with telemetry.agent_run(agent, provider()):
+        if provider() == "foundry":
+            from app.agents import foundry
+            return await foundry.run_for_tool_call(agent, messages)
+        return await _groq_for_tool_call(system_prompt, messages, tools)
 
 
 # ----- Groq
@@ -87,9 +93,12 @@ def groq_client():
 async def _groq_create(**request):
     from groq import GroqError
     try:
-        return await groq_client().chat.completions.create(model=model(), **request)
+        response = await groq_client().chat.completions.create(model=model(), **request)
     except GroqError as error:
         raise ModelError(f"Groq: {error}") from error
+    usage = getattr(response, "usage", None)
+    telemetry.note_call(model(), "", getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None))
+    return response
 
 
 async def _groq_json(system_prompt: str, user_content: str) -> dict[str, Any]:
@@ -113,6 +122,7 @@ async def _groq_with_tools(system_prompt: str, messages: list[dict], tools: list
         conversation.append({"role": "assistant", "content": message.content or "",
                              "tool_calls": [{"id": call.id, "type": "function", "function": {"name": call.function.name, "arguments": call.function.arguments}}
                                             for call in message.tool_calls]})
+        telemetry.note_tools(len(message.tool_calls))
         for call in message.tool_calls:
             result = await call_tool(handlers, call.function.name, call.function.arguments)
             conversation.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result, ensure_ascii=False)})

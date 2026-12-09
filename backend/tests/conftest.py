@@ -12,6 +12,7 @@ os.environ.update({
     "LIVEKIT_URL": "", "LIVEKIT_API_KEY": "", "LIVEKIT_API_SECRET": "", "LIVEKIT_SIP_TRUNK_ID": "",
     # Tests use Groq settings with the client switched off (below); Foundry tests set their own fake client.
     "LLM_PROVIDER": "groq", "AZURE_AI_PROJECT_ENDPOINT": "", "AZURE_AI_MODEL_DEPLOYMENT_NAME": "", "AZURE_AI_LANGUAGE_DEPLOYMENT_NAME": "",
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": "", "CARELOOP_TELEMETRY": "0",  # traces stay in memory
 })
 
 

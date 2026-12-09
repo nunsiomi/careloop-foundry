@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, Body, Request
 
+from app import telemetry
 from app.db import store
-from app.routes.deps import patient_for, record_for, require_any, require_patient, require_staff, scoped
+from app.routes.deps import facility_patient_ids, patient_for, record_for, require_any, require_patient, require_staff, scoped
 from app.security import hash_secret
 from app.agents import language
 from app.services import care, chat, escalations, identity, outbox, plans, welcome
@@ -194,8 +195,9 @@ async def translate(patient: dict, english: str) -> dict:
     names = [task["title"] for task in store().where("tasks", patient_id=patient["id"])]
     plan = store().first("plans", patient_id=patient["id"], status="approved") or {}
     names += [item.get("name", "") for item in plan.get("medications", [])] + [item.get("where", "") for item in plan.get("appointments", [])]
-    return await language.run({"text": english, "language": patient["language"], "reading_level": patient.get("literacy_level"),
-                               "protected_terms": sorted({name for name in names if name})})
+    with telemetry.operation("translate", patient["id"]):
+        return await language.run({"text": english, "language": patient["language"], "reading_level": patient.get("literacy_level"),
+                                   "protected_terms": sorted({name for name in names if name})})
 
 
 @router.post("/patients/{patient_id}/messages")
@@ -227,6 +229,15 @@ async def send_message(patient_id: str, request: Request, body: dict = Body(defa
 def _events(actor, patient_id: str | None, limit: int | None) -> dict:
     events = sorted(scoped("events", actor, patient_id), key=lambda item: item["reported_at"], reverse=True)
     return {"events": [care.with_patient(item) for item in (events[:limit] if limit else events)]}
+
+
+@router.get("/agent-runs")
+def agent_runs(request: Request, patient_id: str | None = None, limit: int = 50):
+    """Recent agent runs for the care team: agent, version, status, short reason, time. No text."""
+    actor = require_staff(request)
+    if patient_id:
+        patient_for(actor, patient_id)
+    return {"runs": telemetry.recent_runs(facility_patient_ids(actor), patient_id, limit)}
 
 
 @router.get("/events")
