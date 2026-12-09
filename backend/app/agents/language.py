@@ -15,6 +15,7 @@ Hausa, Yoruba and Igbo output stays Beta until native speakers have checked it.
 import json
 from typing import Any
 
+from app.agents.guards import DATA_RULE
 from app.agents.llm import ModelError, ask_json
 from app.safety import number_check
 
@@ -30,7 +31,8 @@ Rules:
 - Copy every number, time and dose exactly as written, using digits (for example 5 mg, 08:00, 1 tablet).
 - Copy medicine names and the protected terms exactly; do not translate them.
 - Follow the reading level.
-Return JSON: {"text": "the translated message", "unsure": ["any word or phrase you were not sure how to translate"]}"""
+Return JSON: {"text": "the translated message", "unsure": ["any word or phrase you were not sure how to translate"]}
+""" + DATA_RULE
 
 
 def _checks(source: str, adapted: str, protected: list[str]) -> list[str]:

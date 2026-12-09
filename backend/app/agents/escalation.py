@@ -13,6 +13,7 @@ import json
 import re
 from typing import Any
 
+from app.agents.guards import DATA_RULE
 from app.agents.llm import ModelError, ask_json
 from app.safety import number_check
 
@@ -23,7 +24,8 @@ SYSTEM_PROMPT = """You write a short factual brief for a clinician about one esc
 Use only the facts given. Quote the patient's words exactly. Do not name a diagnosis or condition, do not judge how
 urgent it is, do not suggest what to do, and do not say anyone has been sent or called. No numbers that are not in the
 facts. At most four sentences.
-Return JSON: {"brief": "..."}"""
+Return JSON: {"brief": "..."}
+""" + DATA_RULE
 
 
 def facts(escalation: dict, open_items: list[str], when: str) -> dict:

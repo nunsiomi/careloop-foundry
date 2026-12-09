@@ -10,7 +10,8 @@ Order for every message:
    opens straight away (it only offers an approved contact). Anything else (a question, a hello) goes to Tomi's
    chat agent, which answers from the patient's own plan, can say what a plan medicine is generally for
    (MedlinePlus) and passes other questions to the care team. Every model reply is used only if it passes the
-   number check and the advice guard; otherwise a fixed, approved line is sent.
+   number check and the advice guard; otherwise a fixed, approved line is sent. A medical question always reaches
+   the care team, even if the model did not pass it on (agents/guards.py).
 5. Without a model (not set up, or an error), simple word matching does the same jobs.
 """
 
@@ -21,7 +22,7 @@ import re
 from app.agents.llm import ModelError, configured as model_ready
 
 from app.agents import barrier as barrier_agent
-from app.agents import checkin, tomi_chat
+from app.agents import checkin, guards, tomi_chat
 from app.db import store
 from app.safety import number_check
 from app.safety import rules as safety
@@ -73,13 +74,19 @@ def _clock_hours(sources: list[str]) -> set[str]:
     return hours
 
 
-def guarded(reply: str | None, patient: dict, fallback: str, extra_sources: list[str] | None = None, limit: int = 320) -> str:
-    """The model's reply only if it adds no number and gives no advice; otherwise the fixed line."""
+def guarded(reply: str | None, patient: dict, fallback: str, extra_sources: list[str] | None = None, limit: int = 320,
+            agent: str = "careloop-checkin") -> str:
+    """The model's reply only if it adds no number (a dose, time or date not on the approved plan), gives no advice
+    and holds no red-flag words; otherwise the fixed line."""
     text = re.sub(r"[  ]", " ", reply or "").strip()
-    if not text or len(text) > limit or ADVICE.search(text) or safety.check(text).action != "continue":
-        return fallback
     sources = _approved_sources(patient) + (extra_sources or [])
-    return text if number_check.check(text, sources, _clock_hours(sources)).passed else fallback
+    reason = ("empty reply" if not text else "too long" if len(text) > limit else "gives advice" if ADVICE.search(text)
+              else "red-flag words" if safety.check(text).action != "continue"
+              else None if number_check.check(text, sources, _clock_hours(sources)).passed else "number not on the plan")
+    if reason:
+        guards.rejected(agent, reason)
+        return fallback
+    return text
 
 
 async def _tomi_answer(patient: dict, text: str, actor: str | None) -> str | None:
@@ -116,9 +123,19 @@ async def _tomi_answer(patient: dict, text: str, actor: str | None) -> str | Non
                                     {"look_up_medicine": look_up_medicine, "ask_care_team": ask_care_team, "ask_to_move_visit": ask_to_move_visit})
     except (ModelError, ValueError) as error:
         log.warning("Tomi chat agent unavailable: %s", error)
-        return FIXED["passed_on"] if passed_on else None
+        reply = None
+        if not passed_on and not guards.medical_question(text):
+            return None
+    if guards.medical_question(text) and not passed_on:
+        # A medical question always reaches the care team, whatever the model answered.
+        if reply is not None:
+            guards.rejected("careloop-tomi-chat", "medical question not passed to the care team")
+        await ask_care_team(text)
+        return FIXED["passed_on"]
+    if reply is None:
+        return FIXED["passed_on"]
     fallback = FIXED["passed_on"] if passed_on else FIXED["received"]
-    return guarded(reply, patient, fallback, [json.dumps(brief, ensure_ascii=False), *looked_up], limit=600)
+    return guarded(reply, patient, fallback, [json.dumps(brief, ensure_ascii=False), *looked_up], limit=600, agent="careloop-tomi-chat")
 
 
 TODAY_QUESTION = re.compile(r"\b(today|this morning|tonight)\b")
