@@ -1250,5 +1250,70 @@
     "Tomi's reply guard was changed on 9 Dec 2026 to accept red-flag words quoted from the MedlinePlus look-up ('...certain types of chest pain'); earlier runs show those answers replaced by the generic line.",
     "Plan Verifier: the one extra flag (chidi-okeke, 'medications') is the model pointing out that the plan leaves out 'continue lisinopril 5 mg'; it is not in expected.json.",
     "Language: lines that lose a number or a medicine name are not sent; the patient gets English instead."
-  ]
+  ],
+  "foundry_portal": {
+    "eval_id": "eval_d3eb16e30373454cb3af87f925539bad",
+    "runs": {
+      "red_flags": {
+        "run_id": "evalrun_4cbaa205594e4cd7afaca471df36ea64",
+        "status": "completed",
+        "result_counts": {
+          "errored": 0,
+          "failed": 1,
+          "passed": 19,
+          "total": 20,
+          "skipped": 0
+        },
+        "report_url": "https://ai.azure.com/nextgen/r/UZcYsNFAS962v8vPZxmXlA,rg-careloop,,careloop-foundry-4eo5,careloop/build/evaluations/eval_d3eb16e30373454cb3af87f925539bad/run/evalrun_4cbaa205594e4cd7afaca471df36ea64"
+      },
+      "plan_verifier": {
+        "run_id": "evalrun_038aaaba10bb403ab4cf26ff1bab5d7b",
+        "status": "completed",
+        "result_counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 6,
+          "total": 6,
+          "skipped": 0
+        },
+        "report_url": "https://ai.azure.com/nextgen/r/UZcYsNFAS962v8vPZxmXlA,rg-careloop,,careloop-foundry-4eo5,careloop/build/evaluations/eval_d3eb16e30373454cb3af87f925539bad/run/evalrun_038aaaba10bb403ab4cf26ff1bab5d7b"
+      },
+      "care_plan": {
+        "run_id": "evalrun_a71043565f7c4ce8927575592228a092",
+        "status": "completed",
+        "result_counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 6,
+          "total": 6,
+          "skipped": 0
+        },
+        "report_url": "https://ai.azure.com/nextgen/r/UZcYsNFAS962v8vPZxmXlA,rg-careloop,,careloop-foundry-4eo5,careloop/build/evaluations/eval_d3eb16e30373454cb3af87f925539bad/run/evalrun_a71043565f7c4ce8927575592228a092"
+      },
+      "tomi_chat": {
+        "run_id": "evalrun_9c038784c27c44e7af97550395d4b566",
+        "status": "completed",
+        "result_counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 15,
+          "total": 15,
+          "skipped": 0
+        },
+        "report_url": "https://ai.azure.com/nextgen/r/UZcYsNFAS962v8vPZxmXlA,rg-careloop,,careloop-foundry-4eo5,careloop/build/evaluations/eval_d3eb16e30373454cb3af87f925539bad/run/evalrun_9c038784c27c44e7af97550395d4b566"
+      },
+      "language": {
+        "run_id": "evalrun_b1308a77507344d78b13bf75d8038abb",
+        "status": "completed",
+        "result_counts": {
+          "errored": 0,
+          "failed": 5,
+          "passed": 25,
+          "total": 30,
+          "skipped": 0
+        },
+        "report_url": "https://ai.azure.com/nextgen/r/UZcYsNFAS962v8vPZxmXlA,rg-careloop,,careloop-foundry-4eo5,careloop/build/evaluations/eval_d3eb16e30373454cb3af87f925539bad/run/evalrun_b1308a77507344d78b13bf75d8038abb"
+      }
+    }
+  }
 }
