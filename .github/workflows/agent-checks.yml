@@ -1,0 +1,50 @@
+# Agent checks (build plan, Phase 4: lifecycle). On pull requests that touch the agents, their prompts, the safety
+# rules or the evaluation data: the backend tests, then the code-only evaluation (red-flag recall and the plan rules
+# on the seeded notes). A set below its target fails the check; make it a required check in the branch protection
+# settings so it blocks the merge.
+#
+# The model evaluation (python scripts/run_foundry_evaluations.py) runs on a laptop signed in with az login and is
+# saved to docs/foundry-evaluation-latest.json. Running it here needs an Azure sign-in for GitHub (OIDC) and the
+# pinned agent versions, which are not in the repository; see docs/FOUNDRY_BUILD_PLAN.md, Phase 4.
+name: Agent checks
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/agents/**"
+      - "backend/app/safety/**"
+      - "backend/app/services/chat.py"
+      - "evaluation/**"
+      - "scripts/run_foundry_evaluations.py"
+      - "data/sample_discharges/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_PROVIDER: groq
+      CARELOOP_TELEMETRY: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Backend tests (no model or network calls)
+        working-directory: backend
+        run: python -m pytest -q
+      - name: Code-only evaluation (red flags, plan rules)
+        run: python scripts/run_foundry_evaluations.py --offline --out evaluation-offline.json
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-offline
+          path: evaluation-offline.json

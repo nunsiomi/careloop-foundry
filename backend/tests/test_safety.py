@@ -23,6 +23,8 @@ from app.safety import number_check, rules
     ("aya mi n dun", "possible_chest_pain"),                                   # Yoruba typed without them
     ("enweghi m ike iku ume", "possible_breathing_problem"),                   # Igbo
     ("I took the medicine but my chest hurts", "possible_chest_pain"),          # mixed with a routine report
+    ("My lips and tongue are swelling after the new tablet", "possible_allergic_reaction"),  # found by the evaluation, 9 Dec
+    ("Ina jin ciwo a kirjina sosai", "possible_chest_pain"),                    # Hausa "my chest", found by the evaluation
 ])
 def test_red_flags_escalate(text, rule_id):
     result = rules.check(text)

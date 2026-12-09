@@ -1,6 +1,6 @@
 {
   "_about": "Deterministic red-flag rules (owner: Dorcas; enforcement in safety/rules.py). DRAFT: none of this is approved. The clinical mentor must review every rule, term and policy in docs/clinical-safety-review.md before any real-world test, and a native speaker must check the Hausa, Yoruba and Igbo terms (checked: false). Terms are matched case-insensitively after removing tone marks and mapping hooked letters (ƙ->k, ɗ->d, ɓ->b), anywhere in the message, in every language at once (patients mix languages). Keyword lists are not a guarantee of safety: they err towards escalating, and a negated mention ('no chest pain') is checked with the patient instead of ignored.",
-  "version": "draft-2026-11-03",
+  "version": "draft-2026-12-09",
   "approved_by": null,
   "approved_at": null,
   "emergency_line": "This may need urgent care. Please go to the nearest hospital now, or call 112. I have sent this to your care team.",
@@ -17,7 +17,7 @@
       "id": "possible_chest_pain", "label": "chest pain", "severity": "red",
       "terms": {
         "en": ["chest pain", "chest hurts", "chest hurt", "chest is hurting", "pain in my chest", "chest tight", "tight chest", "pressure in my chest", "chest"],
-        "ha": ["ciwon kirji", "kirjina yana ciwo", "kirji"],
+        "ha": ["ciwon kirji", "kirjina yana ciwo", "kirjina", "kirji"],
         "yo": ["aya mi n dun", "aya n dun mi", "irora aya"],
         "ig": ["obi na-afu m ufu", "uzu obi", "obi m na-afu"]
       },
@@ -76,7 +76,9 @@
     {
       "id": "possible_allergic_reaction", "label": "a serious allergic reaction", "severity": "red",
       "terms": {
-        "en": ["throat is closing", "throat swelling", "swollen throat", "face swelling", "lips swelling", "lips are swelling", "swollen lips", "swollen tongue", "tongue is swelling"],
+        "en": ["throat is closing", "throat swelling", "swollen throat", "face swelling", "lips swelling", "lips are swelling", "swollen lips", "swollen tongue", "tongue is swelling",
+               "tongue swelling", "tongue are swelling", "tongue is swollen", "lips are swollen", "face is swelling", "mouth is swelling",
+               "swelling of my lips", "swelling of my tongue", "swelling of my face", "swelling of my throat"],
         "ha": ["makogwaro ya kumbura", "fuskata ta kumbura"],
         "yo": ["ofun mi wu", "oju mi wu"],
         "ig": ["akpiri m zara", "iru m zara"]

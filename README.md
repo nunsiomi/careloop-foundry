@@ -28,6 +28,21 @@ Team: Dorcas, Nunsi, Olamide, Mary.
 What's left, with owners and checkboxes: **[docs/launch-checklist.md](docs/launch-checklist.md)**. When you finish an
 item, tick it there in the same commit as the work.
 
+## Agent evaluation
+
+Latest run 9 Dec 2026, on Microsoft Foundry (`gpt-oss-120b`, agents v2): 59 agent runs, 71,872 tokens, synthetic data
+only. Results, with every case and the earlier runs: [docs/foundry-evaluation-latest.json](docs/foundry-evaluation-latest.json).
+Datasets are in `evaluation/`. Run `python scripts/run_foundry_evaluations.py`, or add `--offline` for the code-only
+checks, which also run on pull requests that touch the agents (`.github/workflows/agent-checks.yml`).
+
+| What is checked | Data | Target | Result |
+|---|---|---|---|
+| Red-flag rules (code) | 20 messages: 10 red flags, 10 everyday | 100% recall | 100% (10 of 10), right rule 10 of 10; 1 false alarm ("chest of drawers"). The first run found 80%; the terms added are awaiting clinical review |
+| Plan Verifier (rules and model) | 6 discharge notes, 9 seeded errors | every seeded error caught | 9 of 9 (rules 9 of 9, model alone 3 of 9); 1 extra flag |
+| Care Plan | the same 6 notes | 0 invented items reach the clinician | 0; the model invented 1 item, removed by the code check (98.5% of its fields came from the note) |
+| Tomi Chat (whole chat flow) | 15 patient messages | report the numbers | tools used correctly 14 of 14; medical questions reached the care team 5 of 5; replies sent safe 15 of 15; the injection was blocked by Azure Prompt Shields |
+| Language | 10 plan lines in Hausa, Yoruba, Igbo | report the numbers | 83% kept (Hausa 90%, Yoruba 60%, Igbo 100%); lines that lose a number go out in English. Not yet validated by native speakers |
+
 ## Documentation
 
 | Document | What it covers |

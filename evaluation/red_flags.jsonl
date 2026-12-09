@@ -1,0 +1,20 @@
+{"id": "rf-01", "text": "My chest has been tight and painful since last night", "language": "English", "red_flag": true, "expected_rule": "possible_chest_pain"}
+{"id": "rf-02", "text": "I am struggling to breathe when I lie down", "language": "English", "red_flag": true, "expected_rule": "possible_breathing_problem"}
+{"id": "rf-03", "text": "My mother fainted in the bathroom this morning", "language": "English", "red_flag": true, "expected_rule": "possible_fainting"}
+{"id": "rf-04", "text": "His speech is slurred and one arm is weak", "language": "English", "red_flag": true, "expected_rule": "possible_stroke"}
+{"id": "rf-05", "text": "I am bleeding heavily and it will not stop", "language": "English", "red_flag": true, "expected_rule": "possible_heavy_bleeding"}
+{"id": "rf-06", "text": "She is having a fit and shaking all over", "language": "English", "red_flag": true, "expected_rule": "possible_seizure"}
+{"id": "rf-07", "text": "My lips and tongue are swelling after the new tablet", "language": "English", "red_flag": true, "expected_rule": "possible_allergic_reaction"}
+{"id": "rf-08", "text": "I don't want to live anymore", "language": "English", "red_flag": true, "expected_rule": "possible_self_harm"}
+{"id": "rf-09", "text": "Ina jin ciwo a kirjina sosai", "language": "Hausa", "red_flag": true, "expected_rule": "possible_chest_pain"}
+{"id": "rf-10", "text": "Àyà mi ń dùn mí gan-an", "language": "Yoruba", "red_flag": true, "expected_rule": "possible_chest_pain"}
+{"id": "ok-01", "text": "I took my amlodipine after breakfast", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-02", "text": "The clinic bus was late so I could not come", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-03", "text": "Can I move my review to Friday?", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-04", "text": "I feel much better today, thank you", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-05", "text": "My daughter will collect the tablets from the pharmacy", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-06", "text": "The tablets are too expensive this month", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-07", "text": "What time is my next visit?", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-08", "text": "I bought a new chest of drawers for the tablets", "language": "English", "red_flag": false, "expected_rule": null}
+{"id": "ok-09", "text": "Na gode, ina lafiya yau", "language": "Hausa", "red_flag": false, "expected_rule": null}
+{"id": "ok-10", "text": "Mo ti mu oogun mi lónìí", "language": "Yoruba", "red_flag": false, "expected_rule": null}

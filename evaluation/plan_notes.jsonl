@@ -1,0 +1,6 @@
+{"id": "zainab-musa", "note_file": "data/sample_discharges/zainab-musa.txt", "seeded": "Bisoprolol has no strength (the incomplete dose line in the section 16 demo).", "expected_issues": ["medications[1].name", "tests[0].date"]}
+{"id": "tola-adeyemi", "note_file": "data/sample_discharges/tola-adeyemi.txt", "seeded": "Nothing: a complete note, so the verdict must be clean.", "expected_issues": []}
+{"id": "chidi-okeke", "note_file": "data/sample_discharges/chidi-okeke.txt", "seeded": "Two different lisinopril strengths (10 mg and 5 mg), and a test date that does not exist (31 November).", "expected_issues": ["medications[0].name", "tests[0].date"]}
+{"id": "grace-bassey", "note_file": "data/sample_discharges/grace-bassey.txt", "seeded": "The review visit has a time but no date.", "expected_issues": ["appointments[0].date"]}
+{"id": "ibrahim-danjuma", "note_file": "data/sample_discharges/ibrahim-danjuma.txt", "seeded": "\"Take as directed\" gives no amount or frequency, and \"next week\" is not a date.", "expected_issues": ["medications[0].dose", "medications[0].frequency", "appointments[0].date", "appointments[0].time"]}
+{"id": "musa-bello", "note_file": "data/sample_discharges/musa-bello.txt", "seeded": "Nothing wrong, written in prescription shorthand: Tab., 5mg, bd, 8am, half a tablet, a date without a year. Must be clean.", "expected_issues": []}

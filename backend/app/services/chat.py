@@ -75,14 +75,29 @@ def _clock_hours(sources: list[str]) -> set[str]:
     return hours
 
 
+def _red_flag_words(text: str, quoted: list[str] | None) -> bool:
+    """Red-flag words in a reply, other than ones the reply quotes from a medicine look-up ("used to treat high blood
+    pressure and certain types of chest pain", MedlinePlus)."""
+    if safety.check(text).action == "continue":
+        return False
+    source, clean = safety.normalize(" ".join(quoted or [])), safety.normalize(text)
+    if source:
+        for rule in safety.load()["rules"]:
+            for term in {term for language in rule["terms"].values() for term in language}:
+                pattern = safety._term_pattern(term)
+                if pattern.search(source):
+                    clean = pattern.sub(" ", clean)
+    return safety.check(clean).action != "continue"
+
+
 def guarded(reply: str | None, patient: dict, fallback: str, extra_sources: list[str] | None = None, limit: int = 320,
-            agent: str = "careloop-checkin") -> str:
+            agent: str = "careloop-checkin", quoted: list[str] | None = None) -> str:
     """The model's reply only if it adds no number (a dose, time or date not on the approved plan), gives no advice
-    and holds no red-flag words; otherwise the fixed line."""
+    and holds no red-flag words (except words quoted from a medicine look-up); otherwise the fixed line."""
     text = re.sub(r"[  ]", " ", reply or "").strip()
     sources = _approved_sources(patient) + (extra_sources or [])
     reason = ("empty reply" if not text else "too long" if len(text) > limit else "gives advice" if ADVICE.search(text)
-              else "red-flag words" if safety.check(text).action != "continue"
+              else "red-flag words" if _red_flag_words(text, quoted)
               else None if number_check.check(text, sources, _clock_hours(sources)).passed else "number not on the plan")
     if reason:
         guards.rejected(agent, reason)
@@ -136,7 +151,8 @@ async def _tomi_answer(patient: dict, text: str, actor: str | None) -> str | Non
     if reply is None:
         return FIXED["passed_on"]
     fallback = FIXED["passed_on"] if passed_on else FIXED["received"]
-    return guarded(reply, patient, fallback, [json.dumps(brief, ensure_ascii=False), *looked_up], limit=600, agent="careloop-tomi-chat")
+    return guarded(reply, patient, fallback, [json.dumps(brief, ensure_ascii=False), *looked_up], limit=600, agent="careloop-tomi-chat",
+                   quoted=looked_up)
 
 
 TODAY_QUESTION = re.compile(r"\b(today|this morning|tonight)\b")

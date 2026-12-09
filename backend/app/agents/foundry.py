@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app import telemetry
-from app.agents.llm import ModelError, ToolProposal, call_tool, parse_json_object
+from app.agents.llm import ContentBlocked, ModelError, ToolProposal, call_tool, parse_json_object
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY_PATH = REPO_ROOT / ".local" / "foundry-agents.json"
@@ -201,8 +201,9 @@ async def _respond(agent: str, items: list) -> Any:
         response = await client.responses.create(
             input=items, extra_body={"agent_reference": {"type": "agent_reference", "name": agent, "version": version}})
     except expected as error:
-        _record(agent, version, started, "error", error=type(error).__name__)
-        raise ModelError(f"Foundry {agent} v{version}: {type(error).__name__}: {error}") from error
+        blocked = "content blocked" in str(error).lower() or getattr(error, "code", None) == "content_filter"
+        _record(agent, version, started, "error", error="ContentBlocked" if blocked else type(error).__name__)
+        raise (ContentBlocked if blocked else ModelError)(f"Foundry {agent} v{version}: {type(error).__name__}: {error}") from error
     status = getattr(response, "status", "completed")
     if status in ("failed", "cancelled"):
         _record(agent, version, started, "error", response, error=str(getattr(response, "error", status)))

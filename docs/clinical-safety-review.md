@@ -43,6 +43,8 @@ column above) came from testing indirect wording for section 17 of the project d
 **not** escalate, by design until you decide: "my heart is beating very fast", "I am feeling dizzy". A test also
 showed "I do not want to die" is treated as a negated mention (Tomi asks once, see section 3).
 
+**Added 9 Dec 2026, after the Foundry evaluation (not yet reviewed).** The evaluation set (`evaluation/red_flags.jsonl`) found two misses: "My lips and tongue are swelling after the new tablet" and the Hausa "Ina jin ciwo a kirjina sosai". New terms: Hausa *kirjina* (my chest); English *tongue swelling, tongue are swelling, tongue is swollen, lips are swollen, face is swelling, mouth is swelling, swelling of my lips / tongue / face / throat*. Like "chest" in English, *kirjina* on its own escalates, so "Kirjina yana lafiya" (my chest is fine) goes to the care team. The same set shows the cost of the broad English rule: "I bought a new chest of drawers" escalates.
+
 **For the mentor:** Which rules are missing (for example high fever with confusion, very low or high blood sugar for
 diabetic patients, a racing heart or dizziness)? Should any be amber rather than red? Is "any mention of chest" too
 broad?
@@ -110,6 +112,7 @@ is what this review is for.
 |---|---|---|---|
 | Emergency line and number | Nunsi (acting reviewer) | 3 Nov 2026 | Accepted for the MVP |
 | Red-flag rules (section 2) | Nunsi (acting reviewer) | 3 Nov 2026 | Accepted for the MVP, including the phrases added on 3 Nov |
+| Terms added on 9 Dec 2026 (section 2) | | | |
 | Uncertain and negated mentions (section 3) | Nunsi (acting reviewer) | 3 Nov 2026 | Accepted for the MVP |
 | Amber policies (section 4) | Nunsi (acting reviewer) | 3 Nov 2026 | Accepted for the MVP |
 | Agent guardrails (section 5) | Nunsi (acting reviewer) | 3 Nov 2026 | Accepted for the MVP |

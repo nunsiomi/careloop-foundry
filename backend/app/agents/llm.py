@@ -24,6 +24,11 @@ class ModelError(Exception):
     """The model could not be reached or refused the call (any provider)."""
 
 
+class ContentBlocked(ModelError):
+    """The platform's content safety blocked the request or answer (on Foundry, for example Prompt Shields'
+    'Jailbreak' label). Agents fall back exactly as for any ModelError; traces show it by this name."""
+
+
 @dataclass
 class ToolProposal:
     """What the model proposed in one turn: its text, and any tool calls (not run)."""

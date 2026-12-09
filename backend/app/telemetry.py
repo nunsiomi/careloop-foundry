@@ -139,7 +139,7 @@ def guard_rejected(agent: str, reason: str) -> None:
     GUARD_REJECTIONS.add(1, {"gen_ai.agent.name": agent, "careloop.reason": reason})
     with _tracer.start_as_current_span(f"guard {agent}", record_exception=False) as span:
         span.set_attributes({"gen_ai.agent.name": agent, "careloop.status": "rejected_by_guard", "careloop.reason": reason})
-    _remember(agent, "", "rejected_by_guard", reason, None)
+    _remember(agent, "", "rejected_by_guard", reason, None, 0, 0)
 
 
 def escalation_opened(severity: str, rule_id: str, channel: str) -> None:
@@ -178,9 +178,10 @@ def _measure(run: Run, seconds: float) -> None:
     for kind, count in (("input", run.input_tokens), ("output", run.output_tokens)):
         if count:
             TOKENS.record(count, {**labels, "gen_ai.token.type": kind})
-    _remember(run.agent, run.version, run.status, run.reason, round(seconds * 1000))
+    _remember(run.agent, run.version, run.status, run.reason, round(seconds * 1000), run.input_tokens, run.output_tokens)
 
 
-def _remember(agent: str, version: str, status: str, reason: str, latency_ms: int | None) -> None:
+def _remember(agent: str, version: str, status: str, reason: str, latency_ms: int | None, input_tokens: int, output_tokens: int) -> None:
     RECENT.append({"agent": agent, "version": version, "status": status, "reason": reason, "latency_ms": latency_ms,
+                   "input_tokens": input_tokens, "output_tokens": output_tokens,
                    "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "patient_id": _patient.get()})

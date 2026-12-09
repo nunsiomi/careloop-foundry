@@ -109,6 +109,36 @@ def test_questions_about_the_plan_are_not_sent_away(text):
     assert not guards.medical_question(text)
 
 
+def looked_up_amlodipine(monkeypatch, reply):
+    from app.services import drug_info
+
+    async def look_up(name):
+        return {"name": "Amlodipine", "used_for_patient": "Amlodipine is used to treat high blood pressure and certain types of chest pain."}
+
+    async def fake_run(payload, handlers):
+        await handlers["look_up_medicine"](name="Amlodipine")
+        return reply
+    monkeypatch.setattr(drug_info, "look_up", look_up)
+    monkeypatch.setattr(tomi_chat, "run", fake_run)
+
+
+def test_red_flag_words_quoted_from_the_medicine_look_up_are_allowed(client, mailbox, monkeypatch):
+    tola(client, mailbox)  # found by the evaluation (9 Dec): "What is amlodipine for?" got the generic line
+    answer = "Amlodipine is used to treat high blood pressure and certain types of chest pain. Your care team chose it for you."
+    looked_up_amlodipine(monkeypatch, answer)
+
+    assert ask("What is amlodipine for?")["reply"] == answer
+    assert not guards.REJECTIONS
+
+
+def test_red_flag_words_not_in_the_look_up_still_block_the_reply(client, mailbox, monkeypatch):
+    tola(client, mailbox)
+    looked_up_amlodipine(monkeypatch, "Amlodipine treats high blood pressure. If you have trouble breathing, rest and see how you feel.")
+
+    assert ask("What is amlodipine for?")["reply"] == chat.FIXED["received"]
+    assert guards.REJECTIONS[-1]["reason"] == "red-flag words"
+
+
 def test_tomi_can_only_ask_to_move_a_visit_never_move_it(client, mailbox, monkeypatch):
     tola(client, mailbox)
     store().add("appointments", {"id": "a-t9", "patient_id": "p-tola", "what": "Review", "where": "Medical Outpatients",
