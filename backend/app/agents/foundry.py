@@ -272,7 +272,8 @@ def bootstrap(dry_run: bool = False, force: bool = False) -> int:
         print("Set AZURE_AI_PROJECT_ENDPOINT and AZURE_AI_MODEL_DEPLOYMENT_NAME first (python -m app.agents.foundry doctor).")
         return 1
     registry = load_registry()
-    agents = registry.get("agents") or {}
+    # Pinned versions belong to one project: a new endpoint starts from nothing.
+    agents = (registry.get("agents") or {}) if registry.get("endpoint") == endpoint() else {}
     plan = []
     for item in agent_specs():
         current = agents.get(item.name) or {}

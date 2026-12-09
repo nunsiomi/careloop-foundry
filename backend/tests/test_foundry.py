@@ -222,6 +222,15 @@ def test_bootstrap_dry_run_lists_every_agent_and_makes_no_call(fake, monkeypatch
     assert printed.count("  create ") == 8 and "8 agent version(s) would be created" in printed
 
 
+def test_bootstrap_recreates_every_agent_for_a_new_project(fake, monkeypatch, capsys):
+    monkeypatch.setenv("AZURE_AI_PROJECT_ENDPOINT", "https://other-resource.services.ai.azure.com/api/projects/other")
+
+    assert foundry.bootstrap(dry_run=True) == 0
+
+    printed = capsys.readouterr().out
+    assert printed.count("  create ") == 8 and "  keep " not in printed
+
+
 def test_bootstrap_keeps_unchanged_versions_and_redoes_changed_ones(fake, monkeypatch, capsys):
     created = []
 
