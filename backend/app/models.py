@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-# ---------- Care plan (docs/api_shapes.md, "Plan"; owners Mary + Olamide) ----------
+# ---------- Care plan (docs/api_shapes.md, "Plan") ----------
 # Every value must come from the source note. An empty string means "not in the note";
 # the Plan Verifier flags it, and the clinician fills it in before approving.
 

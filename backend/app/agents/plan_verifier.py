@@ -1,4 +1,4 @@
-"""Plan Verifier Agent: source note + plan JSON -> field diff and verdict (owner: Mary).
+"""Plan Verifier Agent: source note + plan JSON -> field diff and verdict.
 
 Returns structured findings or proposed actions only. Never writes care records
 directly; the orchestrator validates and invokes approved tools.
@@ -68,7 +68,7 @@ def _invalid_plan(error: ValidationError) -> list[PlanIssue]:
 
 async def run(payload: dict[str, Any]) -> dict[str, Any]:
     """
-    Plan Verifier entry point called by Olamide's orchestrator.
+    Plan Verifier entry point called by the orchestrator.
     Expects payload with 'source_note', 'plan' (the plan JSON; extra keys such as id and status are ignored),
     and optionally 'patient' ({'name': ...}) and 'use_model' (default True).
     Returns VerifierResult as a dict.

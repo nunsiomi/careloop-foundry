@@ -2,7 +2,7 @@
 
 What a clinician checks on the dashboard's plan review screen before approving a care plan. The Care Plan Agent
 drafts the plan from the discharge note, and the Plan Verifier compares the two; neither approves anything.
-Nothing reaches the patient until a clinician approves. Owner: Mary.
+Nothing reaches the patient until a clinician approves.
 
 ## What the checks flag
 

@@ -1,4 +1,4 @@
-"""Fixed routing of agent/tool calls, context selection, idempotency, persistence (owner: Olamide).
+"""Fixed routing of agent/tool calls, context selection, idempotency, persistence.
 
 Where each flow lives (agents return proposals only; these services decide and write):
 - Plan flow, discharge note -> Care Plan Agent -> Plan Verifier -> approval -> tasks: services/plans.py

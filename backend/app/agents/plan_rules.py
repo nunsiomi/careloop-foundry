@@ -1,4 +1,4 @@
-"""Rule checks of a draft care plan against its source discharge note (owner: Mary).
+"""Rule checks of a draft care plan against its source discharge note.
 
 Used by the Care Plan Agent (to drop anything the model invented) and the Plan Verifier (field-by-field diff).
 No model calls here, so these checks always run. Each finding says which plan field it is about and quotes the
@@ -31,7 +31,7 @@ ABBREVIATIONS = {"od": "once daily", "bd": "twice daily", "bid": "twice daily", 
                  "qds": "four times daily", "qid": "four times daily", "nocte": "at night", "mane": "in the morning", "prn": "as needed",
                  "tab": "tablet", "tabs": "tablets", "cap": "capsule", "caps": "capsules"}
 FREQUENCY_COUNTS = {"once": 1, "twice": 2, "three times": 3, "four times": 4}
-# Lines that book a visit or a test, so one the plan leaves out is caught without the model (from Mary's PR #3).
+# Lines that book a visit or a test, so one the plan leaves out is caught without the model.
 VISIT_LINE = re.compile(r"\b(appointments?|follow[- ]?up|review|clinic visit|see (?:the |your )?(?:doctor|nurse))\b", re.I)
 TEST_LINE = re.compile(r"\b(tests?|scans?|x-?rays?|ultrasound|ecg|echo(?:cardiogram)?|blood count|fbc|urinalysis|lab(?:oratory)? work)\b", re.I)
 UNCLEAR_USE = re.compile(r"\b(as directed|as needed|when required|prn|as before|as usual)\b", re.I)

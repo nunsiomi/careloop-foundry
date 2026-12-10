@@ -44,7 +44,7 @@ async def test_checkin_agent_barrier_detection(mock_groq_class):
 
     result = await checkin.run(payload)
 
-    # Assertions matching Olamide's expected contract
+    # Assertions matching the orchestrator's expected contract
     assert result["intent"] == "report_barrier"
     assert result["task_id"] == "task_104"
     assert result["barrier_type"] == "cost"

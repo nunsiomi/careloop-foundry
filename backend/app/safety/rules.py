@@ -1,4 +1,4 @@
-"""Deterministic red-flag, consent and low-confidence rules (owner: Dorcas spec, Olamide enforcement).
+"""Deterministic red-flag, consent and low-confidence rules.
 
 `check()` runs on every patient message and voice turn before any agent or reply. It never calls a model.
 - A red-flag term (any language, red_flags.json) -> "escalate": routine replies stop, the approved emergency line

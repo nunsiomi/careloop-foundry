@@ -1,5 +1,5 @@
 // The only module that talks to the network. Pages and components import CareLoopAPI and never call fetch.
-// Routes follow the proposed contract in docs/api_shapes.md (project documentation v2, section 11). Confirm shapes with Olamide.
+// Routes follow the contract in docs/api_shapes.md (project documentation v2, section 11).
 // USE_MOCKS is on by default; add ?mock=0 to a page URL to call the FastAPI backend instead.
 // A build made with VITE_USE_MOCKS=0 (the Docker image) uses the backend by default; ?mock=1 brings the mocks back.
 import { mock } from './mock-server.js';

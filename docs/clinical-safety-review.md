@@ -1,6 +1,6 @@
 # Clinical safety review
 
-For the clinical mentor, with Dorcas (owner) and Mary. Everything below is a **draft** written for the MVP. None of
+For the clinical mentor. Everything below is a **draft** written for the MVP. None of
 it may be used with real patients until the mentor has reviewed it and signed the table at the end. Native speakers
 must also check the Hausa, Yoruba and Igbo terms.
 

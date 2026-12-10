@@ -1,4 +1,4 @@
-"""FastAPI entrypoint and route registration (owner: Olamide).
+"""FastAPI entrypoint and route registration.
 
 Run from backend/:  uvicorn app.main:app --port 8000
 The frontend's dev server proxies /api to it (frontend/vite.config.js); open the app with ?mock=0 to use it.

@@ -1,6 +1,6 @@
 # CareLoop frontend API contract
 
-**Status: PROPOSED. Olamide owns the final routes and Pydantic models; change this file when they change.**
+**Change this file whenever the routes or Pydantic models change.**
 Routes follow section 11 of the project documentation v2. Routes marked *(added)* are not in section 11 but the UI needs them.
 
 ## How the frontend calls the API

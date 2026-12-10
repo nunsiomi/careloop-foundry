@@ -143,7 +143,7 @@ async def test_rule_checks_stand_when_the_model_fails(monkeypatch):
 @pytest.mark.parametrize("name, dropped", [("tola-adeyemi.txt", "appointments"), ("zainab-musa.txt", "appointments"), ("zainab-musa.txt", "tests"),
                                            ("chidi-okeke.txt", "tests")])
 async def test_a_visit_or_test_left_out_of_the_plan_blocks_delivery(name, dropped):
-    # Mary's check from PR #3: caught by the rules, so it holds even when the model is not used.
+    # Caught by the rules, so it holds even when the model is not used.
     plan = copy.deepcopy(EXPECTED[name]["plan"])
     plan[dropped] = []
 

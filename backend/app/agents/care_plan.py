@@ -1,4 +1,4 @@
-"""Care Plan Agent: discharge note + profile -> structured plan JSON (owner: Mary).
+"""Care Plan Agent: discharge note + profile -> structured plan JSON.
 
 Returns structured findings or proposed actions only. Never writes care records
 directly; the orchestrator validates and invokes approved tools.
@@ -74,7 +74,7 @@ def _merge(rule_issues: list[PlanIssue], extra: list[PlanIssue]) -> list[PlanIss
 
 async def run(payload: dict[str, Any]) -> dict[str, Any]:
     """
-    Care Plan Agent entry point called by Olamide's orchestrator.
+    Care Plan Agent entry point called by the orchestrator.
     Expects payload with 'source_note' and optionally 'patient' ({'name': ...}).
     Returns CarePlanResult as a dict, plus 'error' when no draft could be made.
     """

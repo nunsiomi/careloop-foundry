@@ -1,4 +1,4 @@
-"""The one door to the model for every agent (owner: Olamide). LLM_PROVIDER picks where calls go:
+"""The one door to the model for every agent. LLM_PROVIDER picks where calls go:
 
 - foundry: Microsoft Foundry prompt agents (agents/foundry.py). Each agent's instructions, tools and settings live on
   the Foundry agent, pinned by version in .local/foundry-agents.json; the system_prompt argument is used only by Groq.

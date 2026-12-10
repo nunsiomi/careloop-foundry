@@ -1,8 +1,8 @@
 # Care plan format
 
 The one shape for a care plan, used by the Care Plan Agent, the Plan Verifier, the backend, the dashboard's plan
-review screen and Tomi. For **Mary and Olamide** to confirm (section 22.2 of the project documentation:
-"Mary → Olamide: validated care-plan JSON, verifier verdict, unresolved-field list"). The code that enforces it is
+review screen and Tomi (section 22.2 of the project documentation: validated care-plan JSON, verifier verdict,
+unresolved-field list). The code that enforces it is
 `backend/app/models.py`; the API shape is in `docs/api_shapes.md` ("Plan").
 
 ## The plan
@@ -56,7 +56,7 @@ the clinician fills it in.
 
 ## Decisions
 
-Decided by Nunsi on 3 Nov 2026, covering for Mary and Olamide (section 22.2 of the project documentation).
+Decided on 3 Nov 2026 (section 22.2 of the project documentation).
 
 | Question | Decision |
 |---|---|

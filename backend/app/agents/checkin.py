@@ -1,4 +1,4 @@
-"""Check-in Agent: verified inbound text + task history -> intent/tool proposal (owner: Dorcas).
+"""Check-in Agent: verified inbound text + task history -> intent/tool proposal.
 
 Returns structured findings or proposed actions only. Never writes care records
 directly; the orchestrator validates and invokes approved tools.
@@ -62,7 +62,7 @@ def _task_ids(care_plan: dict[str, Any]) -> set[str]:
 
 async def run(payload: dict[str, Any]) -> dict[str, Any]:
     """
-    Check-in Agent entry point called by Olamide's orchestrator.
+    Check-in Agent entry point called by the orchestrator.
     Expects payload with 'message', 'care_plan', and 'history'.
     Returns structured action intent, tool proposals, and reply draft.
     """
@@ -114,7 +114,7 @@ async def run(payload: dict[str, Any]) -> dict[str, Any]:
             if not proposal.text:
                 reply_draft = "Sorry, I did not quite follow. Which part of your care plan do you mean?"
 
-    # Return the clean structured contract dictionary expected by Olamide
+    # Return the clean structured contract dictionary the orchestrator expects
     return {
         "intent": intent,
         "task_id": task_id,

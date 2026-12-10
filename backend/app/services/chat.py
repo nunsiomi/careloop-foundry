@@ -6,7 +6,7 @@ Order for every message:
    mention ("no chest pain") is checked once with the patient.
 2. A pending question ("Is that right?") is answered with yes or no.
 3. Quick replies (buttons the patient tapped) are explicit, so they act at once.
-4. Free text goes to the Check-in Agent (Dorcas). Marking a task done waits for the patient's "yes". A barrier
+4. Free text goes to the Check-in Agent. Marking a task done waits for the patient's "yes". A barrier
    opens straight away (it only offers an approved contact). Anything else (a question, a hello) goes to Tomi's
    chat agent, which answers from the patient's own plan, can say what a plan medicine is generally for
    (MedlinePlus) and passes other questions to the care team. Every model reply is used only if it passes the

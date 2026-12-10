@@ -1,4 +1,4 @@
-"""Barrier Resolution Agent: barrier + context -> options from approved resources (owner: Olamide; Dorcas tests
+"""Barrier Resolution Agent: barrier + context -> options from approved resources (tests cover
 unresolved-barrier escalation).
 
 Returns structured findings or proposed actions only. Never writes care records
