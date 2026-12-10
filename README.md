@@ -5,8 +5,6 @@ families get help from **Tomi**, an assistant that talks with them by chat and v
 are Hausa, Yoruba, Igbo and plain English. Care teams get a dashboard that shows who needs them now. A rules-gated multi-agent system drafts the care plans, and a clinician approves every one before it
 reaches a patient. Synthetic data only.
 
-Team: Dorcas, Nunsi, Olamide, Mary.
-
 ## Where things stand
 
 - **Frontend: built.** It runs on sample data in the browser: the landing page, the patient app, the care-team
@@ -115,15 +113,15 @@ Careloop-AI/
 │   ├── vite.config.js, package.json
 │   └── _legacy/                  old plain HTML/JS version, reference only
 │
-├── backend/                      FastAPI (placeholders for now)
+├── backend/                      FastAPI
 │   ├── app/
-│   │   ├── main.py               routes (Olamide)
-│   │   ├── db.py, models.py      database (Olamide)
+│   │   ├── main.py               routes
+│   │   ├── db.py, models.py      database
 │   │   ├── orchestrator.py       runs the agents in order
 │   │   ├── scheduler.py          reminders and check-ins
-│   │   ├── agents/               care_plan, plan_verifier, plan_rules (Mary), checkin, escalation,
-│   │   │                         barrier (Dorcas), language (Nunsi); prompts/ holds their system prompts
-│   │   ├── safety/               rules.py, red_flags.json, number_check.py (Dorcas)
+│   │   ├── agents/               care_plan, plan_verifier, plan_rules, checkin, escalation,
+│   │   │                         barrier, language; prompts/ holds their system prompts
+│   │   ├── safety/               rules.py, red_flags.json, number_check.py
 │   │   ├── services/             identity, consent, appointments, notifications, activity_log
 │   │   ├── prompts/lines.json    Tomi's fixed lines in four languages
 │   │   └── adapters/             email
@@ -225,9 +223,8 @@ secrets. It is marked `noindex`.
 
 ## Branches
 
-`feat/care-plan-verifier` (Mary), `feat/checkin-escalation` (Dorcas),
-`feat/backend-notifications` (Olamide), `feat/tomi-voice-frontend` (Nunsi).
-Protect `main` and keep PRs small and reviewed. No secrets, raw recordings or real patient data in Git.
+`foundry` (the default) is the Microsoft Foundry build; `main` is the version before it. No secrets, raw
+recordings or real patient data in Git.
 
 ## Agent handoff
 
