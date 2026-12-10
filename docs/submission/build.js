@@ -92,6 +92,7 @@ add(
     ["Author", "Nunsi (designed and built alone)"],
     ["Platform", "Microsoft Foundry prompt agents (azure-ai-projects 2.11, Responses API), gpt-oss-120b, FastAPI, React, Application Insights"],
     ["Stage", "Working MVP: 8 versioned Foundry agents, live traces, an evaluation run on the live agents, 256 automated tests"],
+    ["Code", "https://github.com/nunsiomi/careloop-foundry (branch foundry)"],
     ["Date", "10 December 2026"],
     ["Data", "Synthetic only. No real patient, clinician or facility appears anywhere in this document, the code or the video."],
   ], [22, 78]),
@@ -379,7 +380,7 @@ add(h1("References"),
     "Microsoft Learn. Prompt Shields in Azure AI Content Safety.",
     "MedlinePlus Connect, US National Library of Medicine. https://medlineplus.gov/connect/overview.html",
     "openFDA drug labels, US Food and Drug Administration. https://open.fda.gov/apis/drug/label/",
-    "CareLoop repository: docs/FOUNDRY_BUILD_PLAN.md, docs/foundry-evaluation-latest.json, docs/clinical-safety-review.md, evaluation/, backend/app/agents/.",
+    "CareLoop repository, https://github.com/nunsiomi/careloop-foundry (branch foundry): docs/FOUNDRY_BUILD_PLAN.md, docs/foundry-evaluation-latest.json, docs/clinical-safety-review.md, evaluation/, backend/app/agents/.",
   ].map((t, i) => new Paragraph({ spacing: { after: 60 }, children: [run(`${i + 1}. ${t}`, { size: 19 })] })),
 );
 
