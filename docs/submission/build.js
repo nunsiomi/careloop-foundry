@@ -89,7 +89,7 @@ add(
   new Paragraph({ spacing: { before: 600, after: 120 }, children: [run("CareLoop AI", { bold: true, size: 56, color: PURPLE })] }),
   new Paragraph({ spacing: { after: 240 }, children: [run("Multi-agent follow-up care after a patient leaves a care facility, built on Microsoft Foundry", { size: 30 })] }),
   table(["Item", "Detail"], [
-    ["Author", "Nunsi (designed and built alone)"],
+    ["Author", "Nunsi (designed and built the Foundry version; two early contributors added the first Check-in and care-plan verifier modules)"],
     ["Platform", "Microsoft Foundry prompt agents (azure-ai-projects 2.11, Responses API), gpt-oss-120b, FastAPI, React, Application Insights"],
     ["Stage", "Working MVP: 8 versioned Foundry agents, live traces, an evaluation run on the live agents, 256 automated tests"],
     ["Code", "https://github.com/nunsiomi/careloop-foundry (branch foundry)"],
